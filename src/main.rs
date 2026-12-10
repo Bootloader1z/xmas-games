@@ -5,7 +5,7 @@ mod room;
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        State,
+        ConnectInfo, State,
     },
     http::{header, HeaderMap, StatusCode, Uri},
     response::{IntoResponse, Response},
@@ -18,7 +18,7 @@ use rust_embed::RustEmbed;
 use serde_json::json;
 use std::{
     collections::HashMap,
-    net::UdpSocket,
+    net::{SocketAddr, UdpSocket},
     sync::{
         atomic::{AtomicU64, Ordering},
         Arc, OnceLock,
@@ -122,11 +122,11 @@ fn same_origin(h: &HeaderMap) -> bool {
     origin.to_str().ok().and_then(|o| o.split_once("://")).is_some_and(|(_, o)| o == host)
 }
 
-async fn ws_route(State(a): State<Arc<App>>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
+async fn ws_route(State(a): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
     if !same_origin(&headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    ws.max_message_size(1024).on_upgrade(move |s| socket(a, s))
+    ws.max_message_size(1024).on_upgrade(move |s| socket(a, s, peer.ip()))
 }
 
 /// Same-origin only; inline styles are needed by Vue's :style bindings.
@@ -143,11 +143,11 @@ async fn security_headers(mut res: Response) -> Response {
     res
 }
 
-async fn socket(app: Arc<App>, ws: WebSocket) {
+async fn socket(app: Arc<App>, ws: WebSocket, ip: std::net::IpAddr) {
     let conn = app.next_conn.fetch_add(1, Ordering::Relaxed);
     let (mut sink, mut stream) = ws.split();
     let (tx, mut rx) = unbounded_channel::<String>();
-    let _ = app.cmd.send(Cmd::Connect { conn, tx });
+    let _ = app.cmd.send(Cmd::Connect { conn, tx, ip });
     let mut writer = tokio::spawn(async move {
         while let Some(s) = rx.recv().await {
             if sink.send(Message::Text(s.into())).await.is_err() {
@@ -224,7 +224,7 @@ async fn main() {
             tokio::select! {
                 _ = tick.tick() => room.tick(Instant::now()),
                 Some(c) = rx.recv() => match c {
-                    Cmd::Connect { conn, tx } => room.connect(conn, tx),
+                    Cmd::Connect { conn, tx, ip } => room.connect_from(conn, tx, ip),
                     Cmd::Msg { conn, msg } => room.handle(Instant::now(), conn, msg),
                     Cmd::Disconnect { conn } => room.disconnect(conn),
                 },
@@ -242,7 +242,7 @@ async fn main() {
         .with_state(app);
 
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("cannot bind port (is it in use?)");
-    axum::serve(listener, router).await.unwrap();
+    axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await.unwrap();
 }
 
 #[cfg(test)]

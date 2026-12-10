@@ -5,6 +5,7 @@ use crate::proto::ClientMsg;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::net::{IpAddr, Ipv4Addr};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -27,7 +28,7 @@ const REVEAL: Duration = Duration::from_secs(6);
 const BETWEEN: Duration = Duration::from_secs(6);
 const MAX_NAME: usize = 16;
 const MAX_PIN_FAILS: u8 = 5;
-// The lock is room-wide: a per-socket counter resets when the browser reconnects.
+// Counted per client address: a per-socket counter resets when the browser reconnects, and a room-wide one lets any guest lock the real host out.
 const PIN_LOCK: Duration = Duration::from_secs(30);
 const TIE_POINTS: u32 = 250;
 
@@ -264,6 +265,7 @@ enum Role {
 struct Conn {
     tx: UnboundedSender<String>,
     role: Role,
+    ip: IpAddr,
 }
 
 struct Player {
@@ -307,8 +309,7 @@ pub struct Room {
     last_q: Option<usize>, // index asked in round 1, so round 2 of the same game asks a different one
     draw_fn: fn(Game) -> u8,
     order_fn: fn() -> Vec<Game>,
-    pin_fails: u8,
-    locked_until: Option<Instant>,
+    pin_guard: HashMap<IpAddr, (u8, Option<Instant>)>, // failed PINs and lock end, per client address
     pin: String,
     max_players: usize,
     players: HashMap<u32, Player>,
@@ -336,8 +337,7 @@ impl Room {
             last_q: None,
             draw_fn: |g| rand::random_range(0..g.draws()),
             order_fn: shuffled,
-            pin_fails: 0,
-            locked_until: None,
+            pin_guard: HashMap::new(),
             pin,
             max_players,
             players: HashMap::new(),
@@ -348,7 +348,11 @@ impl Room {
     }
 
     pub fn connect(&mut self, conn: u64, tx: UnboundedSender<String>) {
-        self.conns.insert(conn, Conn { tx, role: Role::Unknown });
+        self.connect_from(conn, tx, Ipv4Addr::LOCALHOST.into());
+    }
+
+    pub fn connect_from(&mut self, conn: u64, tx: UnboundedSender<String>, ip: IpAddr) {
+        self.conns.insert(conn, Conn { tx, role: Role::Unknown, ip });
     }
 
     fn game(&self) -> Game {
@@ -398,18 +402,19 @@ impl Room {
             }
             (Role::Unknown, ClientMsg::Tv) => self.set_role(conn, Role::Tv),
             (Role::Unknown, ClientMsg::Host { pin }) => {
-                if self.locked_until.is_some_and(|t| now < t) {
+                let ip = self.conns[&conn].ip;
+                let guard = self.pin_guard.entry(ip).or_default();
+                if guard.1.is_some_and(|t| now < t) {
                     self.send(conn, json!({"t": "locked"})); // even the right PIN is refused while locked
                 } else if pin == self.pin {
-                    self.pin_fails = 0;
+                    self.pin_guard.remove(&ip);
                     self.set_role(conn, Role::Host);
                 } else {
-                    self.send(conn, json!({"t": "badpin"}));
-                    self.pin_fails += 1;
-                    if self.pin_fails >= MAX_PIN_FAILS {
-                        self.pin_fails = 0;
-                        self.locked_until = Some(now + PIN_LOCK);
+                    guard.0 += 1;
+                    if guard.0 >= MAX_PIN_FAILS {
+                        *guard = (0, Some(now + PIN_LOCK));
                     }
+                    self.send(conn, json!({"t": "badpin"}));
                 }
             }
             (Role::Unknown, ClientMsg::Join { token }) => self.join(conn, token),
@@ -1204,6 +1209,27 @@ mod tests {
         assert!(r.conns[&7].role == Role::Unknown);
         r.handle(t0 + PIN_LOCK, 7, ClientMsg::Host { pin: "123456".into() });
         assert!(r.conns[&7].role == Role::Host);
+    }
+
+    #[test]
+    fn pin_lock_is_per_client_address() {
+        let t0 = Instant::now();
+        let mut r = Room::new("123456".into(), 5);
+        let (guest, host): (IpAddr, IpAddr) = ("192.168.1.20".parse().unwrap(), "192.168.1.5".parse().unwrap());
+        for c in 1..=6u64 {
+            let (tx, _rx) = unbounded_channel();
+            r.connect_from(c, tx, guest);
+            r.handle(t0, c, ClientMsg::Host { pin: "000000".into() });
+        }
+        let (tx, mut rx) = unbounded_channel();
+        r.connect_from(7, tx, host);
+        r.handle(t0, 7, ClientMsg::Host { pin: "123456".into() }); // the guest's failures do not lock the host
+        assert!(r.conns[&7].role == Role::Host);
+        let (tx, mut rx2) = unbounded_channel();
+        r.connect_from(8, tx, guest);
+        r.handle(t0, 8, ClientMsg::Host { pin: "123456".into() }); // the guest stays locked, even with the right PIN
+        assert_eq!(last(&mut rx2)["t"], "locked");
+        let _ = last(&mut rx);
     }
 
     #[test]

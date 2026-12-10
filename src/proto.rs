@@ -28,7 +28,7 @@ pub enum ClientMsg {
 }
 
 pub enum Cmd {
-    Connect { conn: u64, tx: UnboundedSender<String> },
+    Connect { conn: u64, tx: UnboundedSender<String>, ip: std::net::IpAddr },
     Msg { conn: u64, msg: ClientMsg },
     Disconnect { conn: u64 },
 }
