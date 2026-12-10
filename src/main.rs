@@ -7,7 +7,7 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
         State,
     },
-    http::{header, StatusCode, Uri},
+    http::{header, HeaderMap, StatusCode, Uri},
     response::{IntoResponse, Response},
     routing::get,
     Json, Router,
@@ -115,8 +115,32 @@ async fn qr_join(State(a): State<Arc<App>>) -> Response {
     qr_svg(&a.join_url())
 }
 
-async fn ws_route(State(a): State<Arc<App>>, ws: WebSocketUpgrade) -> Response {
+/// A browser always sends Origin on a WebSocket upgrade. A page from another site (open on a phone or laptop on the LAN) must not drive this room.
+fn same_origin(h: &HeaderMap) -> bool {
+    let Some(origin) = h.get(header::ORIGIN) else { return true }; // non-browser clients (bots, tests) send none
+    let host = h.get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or_default();
+    origin.to_str().ok().and_then(|o| o.split_once("://")).is_some_and(|(_, o)| o == host)
+}
+
+async fn ws_route(State(a): State<Arc<App>>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
+    if !same_origin(&headers) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
     ws.max_message_size(1024).on_upgrade(move |s| socket(a, s))
+}
+
+/// Same-origin only; inline styles are needed by Vue's :style bindings.
+async fn security_headers(mut res: Response) -> Response {
+    let h = res.headers_mut();
+    for (k, v) in [
+        ("content-security-policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"),
+        ("x-content-type-options", "nosniff"),
+        ("x-frame-options", "DENY"),
+        ("referrer-policy", "no-referrer"),
+    ] {
+        h.insert(header::HeaderName::from_static(k), header::HeaderValue::from_static(v));
+    }
+    res
 }
 
 async fn socket(app: Arc<App>, ws: WebSocket) {
@@ -214,6 +238,7 @@ async fn main() {
         .route("/api/qr/wifi.svg", get(qr_wifi))
         .route("/api/qr/join.svg", get(qr_join))
         .fallback(assets)
+        .layer(axum::middleware::map_response(security_headers))
         .with_state(app);
 
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.expect("cannot bind port (is it in use?)");
@@ -222,7 +247,25 @@ async fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_dotenv;
+    use super::{parse_dotenv, same_origin};
+    use axum::http::{header, HeaderMap, HeaderValue};
+
+    #[test]
+    fn websocket_origin_must_match_host() {
+        let h = |origin: Option<&str>, host: &str| {
+            let mut m = HeaderMap::new();
+            m.insert(header::HOST, HeaderValue::from_str(host).unwrap());
+            if let Some(o) = origin {
+                m.insert(header::ORIGIN, HeaderValue::from_str(o).unwrap());
+            }
+            m
+        };
+        assert!(same_origin(&h(None, "192.168.1.5:8080")));
+        assert!(same_origin(&h(Some("http://192.168.1.5:8080"), "192.168.1.5:8080")));
+        assert!(!same_origin(&h(Some("http://evil.example"), "192.168.1.5:8080")));
+        assert!(!same_origin(&h(Some("http://192.168.1.5:9999"), "192.168.1.5:8080")));
+        assert!(!same_origin(&h(Some("null"), "192.168.1.5:8080")));
+    }
 
     #[test]
     fn dotenv_lines() {
