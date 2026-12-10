@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { state, full, online, send, connect, avatars, reactions } from '../store'
+import { state, full, kicked, online, send, connect, avatars, reactions } from '../store'
 import { GAMES, faceOf } from '../games'
 import Timer from '../components/Timer.vue'
 import Draw from '../components/Draw.vue'
@@ -60,7 +60,8 @@ const kindSummary = computed(() => {
 
 <template>
   <main class="stack wrap">
-    <div v-if="full" class="card center"><h1>Room is full</h1><p>Please ask the host for help.</p></div>
+    <div v-if="kicked" class="card center" role="alert"><h1>You were removed</h1><p>The host removed you from this game. Ask the host if this was a mistake.</p></div>
+    <div v-else-if="full" class="card center"><h1>Room is full</h1><p>Please ask the host for help.</p></div>
     <div v-else-if="!state?.you" class="card center"><p>{{ online ? 'Joining…' : 'Connecting to the party…' }}</p></div>
     <template v-else>
       <p v-if="!online" class="card center" role="status">Reconnecting…</p>

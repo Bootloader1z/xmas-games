@@ -20,6 +20,10 @@ pub enum ClientMsg {
     /// Host, lobby only: switch a game on or off for this session.
     Toggle { game: String },
     Next,
+    /// Host: remove a player and refuse their token for the rest of this session.
+    Kick { id: u32 },
+    /// Host: stop the game now and show the final podium.
+    End,
     /// Host: freeze or resume the clock.
     Pause,
     Skip,

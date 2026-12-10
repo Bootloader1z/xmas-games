@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { state, badPin, locked, online, send, connect } from '../store'
 import Timer from '../components/Timer.vue'
 import { CATEGORIES, GAMES } from '../games'
@@ -14,6 +14,21 @@ function login() {
   locked.value = false
   send({ t: 'host', pin: pin.value })
 }
+// Same join address and QR the TV shows. The server re-reads its LAN IP on each request, so poll like the TV does.
+const JOIN_QR = '/api/qr/join.svg'
+const info = ref({ url: '' })
+const loadInfo = () => fetch('/api/info').then((r) => r.json()).then((i) => (info.value = i)).catch(() => {})
+let poll = 0
+onMounted(() => { loadInfo(); poll = window.setInterval(loadInfo, 5000) })
+onUnmounted(() => clearInterval(poll))
+function kick(id: number, name: string) {
+  if (window.confirm(`Remove ${name} from the game? They cannot rejoin until you reset.`)) send({ t: 'kick', id })
+}
+function endGame() {
+  if (window.confirm('End the game now and show the winners?')) send({ t: 'end' })
+}
+const people = ref<HTMLDialogElement | null>(null)
+const live = computed(() => ['pick', 'toss', 'reveal', 'between'].includes(state.value?.phase ?? ''))
 function reset() {
   if (window.confirm('Reset all scores and go back to the lobby?')) send({ t: 'reset' })
 }
@@ -57,6 +72,7 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
             <p v-if="state.game && state.phase !== 'lobby' && state.phase !== 'final'">Game {{ state.game_no }} of {{ state.games }}: {{ GAMES[state.game]?.title ?? state.game }}<template v-if="state.phase !== 'between'"> · round {{ state.round }} of {{ state.rounds }}</template> <Timer /></p>
             <button v-if="['pick', 'toss', 'reveal', 'between'].includes(state.phase)" :aria-pressed="state.paused" @click="send({ t: 'pause' })">{{ state.paused ? 'Resume' : 'Pause' }}</button>
             <button v-if="canSkip()" @click="send({ t: 'skip' })">Skip game</button>
+            <button v-if="live" class="danger" @click="endGame">End game</button>
             <button v-if="label()" @click="send({ t: 'next' })" :disabled="state.phase === 'lobby' && state.count === 0">{{ label() }}</button>
           </section>
           <section v-if="state.phase === 'lobby'" class="card stack settings">
@@ -71,6 +87,7 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
             <button v-if="state.phase === 'lobby'" @click="send({ t: 'slide', n: state.slide === 0 ? 1 : 0 })">
               TV shows: {{ state.slide === 0 ? 'Wi-Fi QR' : 'Game QR' }}<span class="hint"> (tap to switch)</span>
             </button>
+            <button @click="people?.showModal()" aria-haspopup="dialog">Players {{ state.roster?.length ?? 0 }}/{{ state.max }}<span class="hint"> (join code, remove)</span></button>
             <button @click="reset">Reset game</button>
           </section>
         </div>
@@ -93,6 +110,24 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
         </div>
       </div>
     </template>
+    <!-- Native modal: focus is trapped, Escape closes it, the page behind stays put. -->
+    <dialog ref="people" class="people" aria-labelledby="people-h">
+      <h2 id="people-h">Players</h2>
+      <div class="stack join">
+        <img v-if="info.url" :src="`${JOIN_QR}?u=${encodeURIComponent(info.url)}`" alt="QR code to join the game" />
+        <p>Open <b>{{ info.url }}</b></p>
+      </div>
+      <p v-if="!state?.roster?.length" class="muted">Nobody yet. Players scan the code on the TV.</p>
+      <ul v-else class="plist" aria-label="Connected players">
+        <li v-for="p in state.roster" :key="p.id" :class="{ away: !p.online }">
+          <span class="av" aria-hidden="true">{{ p.emoji }}</span>
+          <span class="nm">{{ p.name }}<span v-if="!p.online" class="muted"> (offline)</span></span>
+          <span class="sc">{{ p.score }}</span>
+          <button class="kick" :aria-label="`Remove ${p.name}`" @click="kick(p.id, p.name)">Remove</button>
+        </li>
+      </ul>
+      <button @click="people?.close()">Close</button>
+    </dialog>
   </main>
 </template>
 
@@ -106,6 +141,20 @@ h3 { margin: 0 0 4px; font-size: 17px; display: flex; justify-content: space-bet
 p { margin: 0; }
 .cols, .left, .right { display: contents; }
 .mode { order: 5; }
+.join img { width: 160px; max-width: 100%; justify-self: center; background: #fff; border-radius: 12px; }
+dialog.people { width: min(92vw, 460px); max-height: 90dvh; overflow-y: auto; border: 0; border-radius: 20px; padding: 20px; background: var(--card); color: var(--ink); display: none; }
+dialog.people[open] { display: grid; gap: 12px; }
+dialog.people::backdrop { background: rgb(0 0 0 / 0.6); }
+dialog.people h2 { margin: 0; }
+.join p { text-align: center; overflow-wrap: anywhere; }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40dvh; overflow-y: auto; }
+.plist li { display: grid; grid-template-columns: 36px 1fr auto auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid #e3dcc6; }
+.plist li:first-child { border-top: 0; }
+.plist .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .away .nm { font-weight: 400; }
+.plist .sc { font-variant-numeric: tabular-nums; }
+.kick { min-height: 44px; padding: 0 12px; font-size: 14px; background: #f3d9d9; color: #7a1018; border: 2px solid #b3202a; }
+.danger { background: #f3d9d9; color: #7a1018; border: 3px solid #b3202a; }
 .games { display: grid; gap: 12px; }
 /* The list gets a fixed share of the screen and scrolls inside it; the page itself stays short. */
 .scroll { max-height: clamp(220px, 46dvh, 460px); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 12px; display: grid; gap: 4px; align-content: start;

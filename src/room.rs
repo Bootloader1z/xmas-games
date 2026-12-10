@@ -309,6 +309,7 @@ pub struct Room {
     auto: bool,
     slide: u8,
     playlist: Vec<Game>,
+    banned: HashSet<String>, // tokens of kicked players, cleared on Reset
     disabled: HashSet<Game>, // games the host switched off in the lobby
     lang: Lang,
     shuffle: bool,
@@ -337,6 +338,7 @@ impl Room {
             auto: true,
             slide: 0,
             playlist: Vec::new(),
+            banned: HashSet::new(),
             disabled: HashSet::new(),
             lang: Lang::En,
             shuffle: true,
@@ -400,7 +402,7 @@ impl Room {
                     self.dirty = before; // the clock is stopped, so a late tap must not count
                     return;
                 }
-                (Role::Host, ClientMsg::Next | ClientMsg::Skip | ClientMsg::Reset) => self.resume(now),
+                (Role::Host, ClientMsg::Next | ClientMsg::Skip | ClientMsg::Reset | ClientMsg::End) => self.resume(now),
                 _ => {}
             }
         }
@@ -506,6 +508,15 @@ impl Room {
                 }
             }
             (Role::Host, ClientMsg::Next) => self.advance(now),
+            (Role::Host, ClientMsg::Kick { id }) => match self.players.remove(&id) {
+                Some(p) => {
+                    self.banned.insert(p.token);
+                    // Dropping the connection drops its sender, which closes the socket (see socket() in main.rs).
+                    self.conns.retain(|_, c| c.role != Role::Player(id));
+                }
+                None => self.dirty = before,
+            },
+            (Role::Host, ClientMsg::End) if !matches!(self.phase, Phase::Lobby | Phase::Final) => self.phase = Phase::Final,
             (Role::Host, ClientMsg::Mode { auto }) => {
                 self.auto = auto;
                 match self.phase {
@@ -530,6 +541,10 @@ impl Room {
     }
 
     fn join(&mut self, conn: u64, token: Option<String>) {
+        if token.as_ref().is_some_and(|t| self.banned.contains(t)) {
+            self.send(conn, json!({"t": "kicked"}));
+            return;
+        }
         let known = token.and_then(|t| self.players.iter().find(|(_, p)| p.token == t).map(|(id, _)| *id));
         let id = match known {
             Some(id) => id,
@@ -717,6 +732,7 @@ impl Room {
     fn reset(&mut self) {
         self.paused = None;
         self.phase = Phase::Lobby;
+        self.banned.clear();
         self.result = None;
         self.question = None;
         self.last_q = None;
@@ -859,13 +875,25 @@ impl Room {
                 .map(|id| json!({"name": self.players[id].name, "emoji": self.players[id].emoji}))
                 .collect();
         }
-        let tv = tv.to_string();
+        // The host also sees every player, with an id to kick. The TV never gets ids.
+        let mut host = tv.clone();
+        host["roster"] = order
+            .iter()
+            .map(|id| {
+                let p = &self.players[id];
+                json!({"id": id, "name": p.name, "emoji": p.emoji, "score": p.score, "online": p.conn.is_some()})
+            })
+            .collect();
+        let (tv, host) = (tv.to_string(), host.to_string());
 
         let rank: HashMap<u32, usize> = order.iter().enumerate().map(|(i, id)| (*id, i + 1)).collect();
         for c in self.conns.values() {
             match c.role {
-                Role::Tv | Role::Host => {
+                Role::Tv => {
                     let _ = c.tx.try_send(tv.clone());
+                }
+                Role::Host => {
+                    let _ = c.tx.try_send(host.clone());
                 }
                 Role::Player(id) => {
                     let p = &self.players[&id];
@@ -1099,6 +1127,55 @@ mod tests {
     fn pin_compare() {
         assert!(same_pin("123456", "123456"));
         assert!(!same_pin("123456", "123457") && !same_pin("123456", "12345") && !same_pin("", "1"));
+    }
+
+    #[test]
+    fn host_can_kick_and_end_and_players_cannot() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 5);
+        r.order_fn = || vec![Game::HeadTail];
+        let (h_tx, mut host) = channel(4096);
+        let (tv_tx, mut tv) = channel(4096);
+        let (a_tx, mut a) = channel(4096);
+        let (b_tx, _b) = channel(4096);
+        for (c, tx) in [(9, h_tx), (8, tv_tx), (1, a_tx), (2, b_tx)] {
+            r.connect(c, tx);
+        }
+        r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
+        r.handle(t0, 8, ClientMsg::Tv);
+        r.handle(t0, 1, ClientMsg::Join { token: None });
+        r.handle(t0, 2, ClientMsg::Join { token: None });
+        let token = last(&mut a)["token"].as_str().unwrap().to_string();
+        r.tick(t0);
+        let roster = last(&mut host)["roster"].clone();
+        assert_eq!(roster.as_array().unwrap().len(), 2);
+        assert!(last(&mut tv).get("roster").is_none()); // ids stay off the big screen
+        let id = |n: u64| r.players.iter().find(|(_, p)| p.conn == Some(n)).map(|(i, _)| *i).unwrap();
+        let (id1, id2) = (id(1), id(2));
+
+        r.handle(t0, 2, ClientMsg::Kick { id: id1 }); // a player cannot kick
+        r.handle(t0, 2, ClientMsg::End);
+        assert_eq!(r.players.len(), 2);
+        r.handle(t0, 9, ClientMsg::Kick { id: id1 });
+        assert!(!r.players.contains_key(&id1) && !r.conns.contains_key(&1)); // gone, and the socket is dropped
+        let (tx, mut again) = channel(4096);
+        r.connect(3, tx);
+        r.handle(t0, 3, ClientMsg::Join { token: Some(token) }); // same phone comes back
+        assert_eq!(last(&mut again)["t"], "kicked");
+        assert_eq!(r.players.len(), 1);
+        r.handle(t0, 9, ClientMsg::Kick { id: 9999 }); // unknown id: nothing happens
+        let _ = id2;
+
+        r.handle(t0, 9, ClientMsg::End); // lobby: nothing to end
+        assert!(r.phase == Phase::Lobby);
+        r.handle(t0, 9, ClientMsg::Next);
+        r.handle(t0, 9, ClientMsg::Next);
+        assert!(matches!(r.phase, Phase::Pick { .. }));
+        r.handle(t0, 9, ClientMsg::Pause);
+        r.handle(t0, 9, ClientMsg::End);
+        assert!(r.phase == Phase::Final && r.paused.is_none());
+        r.handle(t0, 9, ClientMsg::Reset); // a new game forgives the kicked phone
+        assert!(r.banned.is_empty());
     }
 
     #[test]

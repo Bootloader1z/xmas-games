@@ -31,6 +31,8 @@ export interface State {
   /** Quiz and Majority Rules text. `r` (a Bible reference) only arrives with the reveal. */
   question?: { q: string; a: string[]; r?: string | null } | null
   players?: Row[]
+  /** Host only: every player with the id the kick button needs. */
+  roster?: { id: number; name: string; emoji: string; score: number; online: boolean }[]
   you?: You
 }
 
@@ -39,6 +41,7 @@ export const online = ref(false)
 export const full = ref(false)
 export const badPin = ref(false)
 export const locked = ref(false)
+export const kicked = ref(false)
 /** Pictures a player can choose from. Sent once by the server in `joined`. */
 export const avatars = ref<string[]>([])
 /** Emoji a waiting player may throw onto the TV. Sent once by the server in `joined`. */
@@ -81,6 +84,7 @@ export function connect(hello: () => object, onMsg?: (m: any) => void) {
       } else if (m.t === 'full') full.value = true
       else if (m.t === 'badpin') badPin.value = true
       else if (m.t === 'locked') locked.value = true
+      else if (m.t === 'kicked') kicked.value = true
       onMsg?.(m)
     }
     ws.onclose = () => {
