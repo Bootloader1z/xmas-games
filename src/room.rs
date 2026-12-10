@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
-use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::mpsc::Sender;
 
 pub const ROUNDS: u8 = 2;
 const PICK: Duration = Duration::from_secs(10);
@@ -31,6 +31,16 @@ const MAX_PIN_FAILS: u8 = 5;
 // Counted per client address: a per-socket counter resets when the browser reconnects, and a room-wide one lets any guest lock the real host out.
 const PIN_LOCK: Duration = Duration::from_secs(30);
 const TIE_POINTS: u32 = 250;
+/// Messages a connection may have waiting. A phone that stops reading loses the overflow instead of growing server memory; the next snapshot is complete anyway.
+pub const OUTBOX: usize = 32;
+// A socket that never says who it is (tv, host or join) is dropped, so idle connections cannot pile up.
+const HELLO_TIMEOUT: Duration = Duration::from_secs(60);
+const REACT_GAP: Duration = Duration::from_millis(150);
+
+/// Compares without stopping at the first wrong digit.
+fn same_pin(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
+}
 
 /// 500 for a correct answer, plus up to 500 more for answering faster.
 pub fn points(elapsed_ms: u32, limit_ms: u32) -> u32 {
@@ -263,9 +273,10 @@ enum Role {
 }
 
 struct Conn {
-    tx: UnboundedSender<String>,
+    tx: Sender<String>,
     role: Role,
     ip: IpAddr,
+    since: Instant,
 }
 
 struct Player {
@@ -281,6 +292,7 @@ struct Player {
     tie: bool,
     taps: u32,
     last_tap: Option<Instant>,
+    last_react: Option<Instant>,
     out: bool, // Red Light Green Light: tapped on red
 }
 
@@ -348,12 +360,12 @@ impl Room {
     }
 
     #[cfg(test)]
-    pub fn connect(&mut self, conn: u64, tx: UnboundedSender<String>) {
+    pub fn connect(&mut self, conn: u64, tx: Sender<String>) {
         self.connect_from(conn, tx, std::net::Ipv4Addr::LOCALHOST.into());
     }
 
-    pub fn connect_from(&mut self, conn: u64, tx: UnboundedSender<String>, ip: IpAddr) {
-        self.conns.insert(conn, Conn { tx, role: Role::Unknown, ip });
+    pub fn connect_from(&mut self, conn: u64, tx: Sender<String>, ip: IpAddr) {
+        self.conns.insert(conn, Conn { tx, role: Role::Unknown, ip, since: Instant::now() });
     }
 
     fn game(&self) -> Game {
@@ -373,7 +385,7 @@ impl Room {
 
     fn send(&self, conn: u64, v: Value) {
         if let Some(c) = self.conns.get(&conn) {
-            let _ = c.tx.send(v.to_string());
+            let _ = c.tx.try_send(v.to_string());
         }
     }
 
@@ -409,7 +421,7 @@ impl Room {
                 let guard = self.pin_guard.entry(ip).or_default();
                 if guard.1.is_some_and(|t| now < t) {
                     self.send(conn, json!({"t": "locked"})); // even the right PIN is refused while locked
-                } else if pin == self.pin {
+                } else if same_pin(&pin, &self.pin) {
                     self.pin_guard.remove(&ip);
                     self.set_role(conn, Role::Host);
                 } else {
@@ -460,6 +472,19 @@ impl Room {
                     }
                 } else {
                     self.dirty = before;
+                }
+            }
+            (Role::Player(id), ClientMsg::React { emoji }) => {
+                self.dirty = before; // an event for the TV, not a change of state
+                let Some(e) = names::reaction(&emoji) else { return };
+                let p = self.players.get_mut(&id).unwrap();
+                if self.phase != Phase::Lobby || p.last_react.is_some_and(|t| now.saturating_duration_since(t) < REACT_GAP) {
+                    return;
+                }
+                p.last_react = Some(now);
+                let msg = json!({"t": "react", "emoji": e, "name": p.name}).to_string();
+                for c in self.conns.values().filter(|c| c.role == Role::Tv) {
+                    let _ = c.tx.try_send(msg.clone());
                 }
             }
             (Role::Host, ClientMsg::Lang { lang }) if self.phase == Phase::Lobby => {
@@ -520,7 +545,7 @@ impl Room {
                 let token = format!("{:016x}{:016x}", rand::random::<u64>(), rand::random::<u64>());
                 self.players.insert(
                     id,
-                    Player { token, name, emoji, conn: None, score: 0, total_ms: 0, pick: None, gain: 0, correct: None, tie: false, taps: 0, last_tap: None, out: false },
+                    Player { token, name, emoji, conn: None, score: 0, total_ms: 0, pick: None, gain: 0, correct: None, tie: false, taps: 0, last_tap: None, last_react: None, out: false },
                 );
                 id
             }
@@ -529,7 +554,7 @@ impl Room {
         p.conn = Some(conn);
         let token = p.token.clone();
         self.set_role(conn, Role::Player(id));
-        self.send(conn, json!({"t": "joined", "token": token, "avatars": names::avatars()}));
+        self.send(conn, json!({"t": "joined", "token": token, "avatars": names::avatars(), "reactions": names::REACTIONS}));
     }
 
     fn unique_name(&self, base: String, me: u32) -> String {
@@ -721,6 +746,7 @@ impl Room {
 
     /// Called every 200 ms: advances timers, then sends one coalesced snapshot if anything changed.
     pub fn tick(&mut self, now: Instant) {
+        self.conns.retain(|_, c| c.role != Role::Unknown || now.saturating_duration_since(c.since) < HELLO_TIMEOUT);
         if self.paused.is_some() {
             self.flush(now);
             return;
@@ -839,7 +865,7 @@ impl Room {
         for c in self.conns.values() {
             match c.role {
                 Role::Tv | Role::Host => {
-                    let _ = c.tx.send(tv.clone());
+                    let _ = c.tx.try_send(tv.clone());
                 }
                 Role::Player(id) => {
                     let p = &self.players[&id];
@@ -851,7 +877,7 @@ impl Room {
                         "correct": if revealed { json!(p.correct) } else { Value::Null },
                         "tie": revealed && p.tie,
                     });
-                    let _ = c.tx.send(v.to_string());
+                    let _ = c.tx.try_send(v.to_string());
                 }
                 Role::Unknown => {}
             }
@@ -862,9 +888,9 @@ impl Room {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
+    use tokio::sync::mpsc::{channel, Receiver};
 
-    fn last(rx: &mut UnboundedReceiver<String>) -> Value {
+    fn last(rx: &mut Receiver<String>) -> Value {
         let mut out = Value::Null;
         while let Ok(s) = rx.try_recv() {
             out = serde_json::from_str(&s).unwrap();
@@ -895,7 +921,7 @@ mod tests {
         r.order_fn = || vec![Game::HeadTail];
         let (mut rx, mut rxs) = (Vec::new(), Vec::new());
         for c in 1..=4u64 {
-            let (tx, r_) = unbounded_channel();
+            let (tx, r_) = channel(4096);
             r.connect(c, tx);
             rx.push(r_);
             rxs.push(c);
@@ -934,7 +960,7 @@ mod tests {
 
         // Phone sleeps and rejoins with its token: same player, same score.
         r.disconnect(2);
-        let (tx, mut rx5) = unbounded_channel();
+        let (tx, mut rx5) = channel(4096);
         r.connect(5, tx);
         r.handle(t0, 5, ClientMsg::Join { token: Some(token) });
         r.tick(t0 + PICK + TOSS + Duration::from_secs(1));
@@ -964,11 +990,11 @@ mod tests {
     fn stale_socket_of_a_removed_player_cannot_panic_the_room() {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 5);
-        let (a_tx, mut a_rx) = unbounded_channel();
+        let (a_tx, mut a_rx) = channel(4096);
         r.connect(1, a_tx);
-        let (b_tx, _b_rx) = unbounded_channel();
+        let (b_tx, _b_rx) = channel(4096);
         r.connect(2, b_tx);
-        let (h_tx, _h_rx) = unbounded_channel();
+        let (h_tx, _h_rx) = channel(4096);
         r.connect(9, h_tx);
         r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
         r.handle(t0, 1, ClientMsg::Join { token: None });
@@ -991,9 +1017,9 @@ mod tests {
     fn a_ping_does_not_swallow_a_pending_update() {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 5);
-        let (tx, mut rx) = unbounded_channel();
+        let (tx, mut rx) = channel(4096);
         r.connect(1, tx);
-        let (tx2, _rx2) = unbounded_channel();
+        let (tx2, _rx2) = channel(4096);
         r.connect(2, tx2);
         r.handle(t0, 1, ClientMsg::Tv);
         r.tick(t0);
@@ -1002,6 +1028,77 @@ mod tests {
         r.handle(t0, 2, ClientMsg::Ping); // a ping arrives before the 200 ms tick
         r.tick(t0);
         assert_eq!(last(&mut rx)["players"].as_array().map(|a| a.len()), Some(1));
+    }
+
+    #[test]
+    fn reactions_reach_only_the_tv_and_only_in_the_lobby() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 5);
+        let (tv_tx, mut tv) = channel(4096);
+        let (p_tx, mut me) = channel(4096);
+        let (o_tx, mut other) = channel(4096);
+        let (h_tx, _h) = channel(4096);
+        for (c, tx) in [(1, tv_tx), (2, p_tx), (3, o_tx), (9, h_tx)] {
+            r.connect(c, tx);
+        }
+        r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
+        r.handle(t0, 1, ClientMsg::Tv);
+        r.handle(t0, 2, ClientMsg::Join { token: None });
+        r.handle(t0, 3, ClientMsg::Join { token: None });
+        r.tick(t0);
+        let (_, _) = (last(&mut me), last(&mut other));
+        let _ = last(&mut tv);
+        let react = |r: &mut Room, at: Instant, c: u64, e: &str| r.handle(at, c, ClientMsg::React { emoji: e.into() });
+        react(&mut r, t0, 2, "🎉");
+        let got: Value = serde_json::from_str(&tv.try_recv().unwrap()).unwrap();
+        assert_eq!((got["t"].as_str(), got["emoji"].as_str()), (Some("react"), Some("🎉")));
+        assert!(me.try_recv().is_err() && other.try_recv().is_err()); // other phones are not flooded
+        react(&mut r, t0 + Duration::from_millis(50), 2, "🎉"); // too soon
+        react(&mut r, t0 + Duration::from_millis(500), 2, "<img src=x>"); // not in the list
+        react(&mut r, t0 + Duration::from_millis(500), 1, "🎉"); // the TV is not a player
+        assert!(tv.try_recv().is_err());
+        react(&mut r, t0 + Duration::from_millis(500), 2, "🎄"); // spaced out: fine
+        assert!(tv.try_recv().is_ok());
+        r.handle(t0, 9, ClientMsg::Next);
+        react(&mut r, t0 + Duration::from_secs(5), 2, "🎉"); // in a game: ignored
+        assert!(tv.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_phone_that_stops_reading_cannot_grow_the_queue() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 5);
+        let (tx, mut rx) = channel(OUTBOX);
+        r.connect(1, tx);
+        r.handle(t0, 1, ClientMsg::Join { token: None });
+        for i in 0..500u64 {
+            r.dirty = true;
+            r.tick(t0 + Duration::from_millis(i));
+        }
+        let mut n = 0;
+        while rx.try_recv().is_ok() {
+            n += 1;
+        }
+        assert_eq!(n, OUTBOX);
+    }
+
+    #[test]
+    fn silent_sockets_are_dropped_but_identified_ones_stay() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 5);
+        for c in 1..=2u64 {
+            let (tx, _rx) = channel(4);
+            r.connect(c, tx);
+        }
+        r.handle(t0, 2, ClientMsg::Tv);
+        r.tick(t0 + HELLO_TIMEOUT + Duration::from_secs(1));
+        assert!(!r.conns.contains_key(&1) && r.conns.contains_key(&2));
+    }
+
+    #[test]
+    fn pin_compare() {
+        assert!(same_pin("123456", "123456"));
+        assert!(!same_pin("123456", "123457") && !same_pin("123456", "12345") && !same_pin("", "1"));
     }
 
     #[test]
@@ -1026,9 +1123,9 @@ mod tests {
         let mut r = Room::new("1".into(), 5);
         r.order_fn = || vec![Game::Rps, Game::Colors];
         r.draw_fn = |g| if g == Game::Rps { 1 } else { 2 }; // house plays paper, color 2 comes up
-        let (tx, mut rx) = unbounded_channel();
+        let (tx, mut rx) = channel(4096);
         r.connect(1, tx);
-        let (htx, _hrx) = unbounded_channel();
+        let (htx, _hrx) = channel(4096);
         r.connect(9, htx);
         r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
         r.handle(t0, 1, ClientMsg::Join { token: None });
@@ -1093,12 +1190,12 @@ mod tests {
         r.order_fn = || vec![Game::Kids, Game::Majority];
         let mut rx = Vec::new();
         for c in 1..=3u64 {
-            let (tx, r_) = unbounded_channel();
+            let (tx, r_) = channel(4096);
             r.connect(c, tx);
             rx.push(r_);
             r.handle(t0, c, ClientMsg::Join { token: None });
         }
-        let (htx, _h) = unbounded_channel();
+        let (htx, _h) = channel(4096);
         r.connect(9, htx);
         r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
         r.handle(t0, 9, ClientMsg::Mode { auto: false });
@@ -1138,12 +1235,12 @@ mod tests {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 9);
         r.order_fn = order;
-        let (htx, _h) = unbounded_channel();
+        let (htx, _h) = channel(4096);
         r.connect(9, htx);
         r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
         r.handle(t0, 9, ClientMsg::Mode { auto: false });
         for c in 1..=n {
-            let (tx, rx) = unbounded_channel();
+            let (tx, rx) = channel(4096);
             std::mem::forget(rx); // keep the channel open for the whole test
             r.connect(c, tx);
             r.handle(t0, c, ClientMsg::Join { token: None });
@@ -1188,7 +1285,7 @@ mod tests {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 9);
         r.order_fn = || Game::ALL.to_vec();
-        let (htx, _h) = unbounded_channel();
+        let (htx, _h) = channel(4096);
         r.connect(9, htx);
         r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
         for g in Game::ALL {
@@ -1197,7 +1294,7 @@ mod tests {
         assert_eq!(r.disabled.len(), Game::ALL.len() - 1); // the last game stays on
         r.handle(t0, 9, ClientMsg::Toggle { game: "bogus".into() }); // unknown ids are ignored
         let on = Game::ALL.into_iter().find(|g| !r.disabled.contains(g)).unwrap();
-        let (tx, _rx) = unbounded_channel();
+        let (tx, _rx) = channel(4096);
         r.connect(1, tx);
         r.handle(t0, 1, ClientMsg::Join { token: None });
         r.handle(t0, 9, ClientMsg::Next);
@@ -1219,11 +1316,11 @@ mod tests {
         let t0 = Instant::now();
         let mut r = Room::new("123456".into(), 5);
         for c in 1..=6u64 {
-            let (tx, _rx) = unbounded_channel();
+            let (tx, _rx) = channel(4096);
             r.connect(c, tx);
             r.handle(t0, c, ClientMsg::Host { pin: "000000".into() }); // each guess comes from a fresh socket
         }
-        let (tx, mut rx) = unbounded_channel();
+        let (tx, mut rx) = channel(4096);
         r.connect(7, tx);
         r.handle(t0, 7, ClientMsg::Host { pin: "123456".into() }); // right PIN, still locked out
         assert_eq!(last(&mut rx)["t"], "locked");
@@ -1238,15 +1335,15 @@ mod tests {
         let mut r = Room::new("123456".into(), 5);
         let (guest, host): (IpAddr, IpAddr) = ("192.168.1.20".parse().unwrap(), "192.168.1.5".parse().unwrap());
         for c in 1..=6u64 {
-            let (tx, _rx) = unbounded_channel();
+            let (tx, _rx) = channel(4096);
             r.connect_from(c, tx, guest);
             r.handle(t0, c, ClientMsg::Host { pin: "000000".into() });
         }
-        let (tx, mut rx) = unbounded_channel();
+        let (tx, mut rx) = channel(4096);
         r.connect_from(7, tx, host);
         r.handle(t0, 7, ClientMsg::Host { pin: "123456".into() }); // the guest's failures do not lock the host
         assert!(r.conns[&7].role == Role::Host);
-        let (tx, mut rx2) = unbounded_channel();
+        let (tx, mut rx2) = channel(4096);
         r.connect_from(8, tx, guest);
         r.handle(t0, 8, ClientMsg::Host { pin: "123456".into() }); // the guest stays locked, even with the right PIN
         assert_eq!(last(&mut rx2)["t"], "locked");
@@ -1291,12 +1388,12 @@ mod tests {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 9);
         r.order_fn = || vec![Game::Bible, Game::Rps];
-        let (htx, _h) = unbounded_channel();
+        let (htx, _h) = channel(4096);
         r.connect(9, htx);
         r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
         r.handle(t0, 9, ClientMsg::Lang { lang: "tl".into() });
         r.handle(t0, 9, ClientMsg::Shuffle { on: false });
-        let (tx, _rx) = unbounded_channel();
+        let (tx, _rx) = channel(4096);
         r.connect(1, tx);
         r.handle(t0, 1, ClientMsg::Join { token: None });
         r.handle(t0, 9, ClientMsg::Next);

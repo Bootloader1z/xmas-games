@@ -24,6 +24,13 @@ pub fn avatars() -> Vec<&'static str> {
     NOUNS.iter().map(|(_, e)| *e).collect()
 }
 
+/// What a waiting player may throw onto the TV. The server only accepts one of these.
+pub const REACTIONS: [&str; 8] = ["🎄", "🎅", "⭐", "🎁", "🔔", "❤️", "👏", "🎉"];
+
+pub fn reaction(s: &str) -> Option<&'static str> {
+    REACTIONS.iter().copied().find(|e| *e == s)
+}
+
 pub fn avatar(s: &str) -> Option<&'static str> {
     NOUNS.iter().map(|(_, e)| *e).find(|e| *e == s)
 }

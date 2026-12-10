@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { state, full, online, send, connect, avatars } from '../store'
+import { state, full, online, send, connect, avatars, reactions } from '../store'
 import { GAMES, faceOf } from '../games'
 import Timer from '../components/Timer.vue'
 import Draw from '../components/Draw.vue'
@@ -14,6 +14,7 @@ connect(() => ({ t: 'join', token: localStorage.getItem(KEY) }), (m) => {
   if (m.t === 'joined') {
     localStorage.setItem(KEY, m.token)
     avatars.value = m.avatars ?? []
+    reactions.value = m.reactions ?? []
   }
 })
 
@@ -82,6 +83,13 @@ const kindSummary = computed(() => {
       <section v-if="state.phase === 'lobby'" class="card center stack">
         <h1>You're in!</h1>
         <p>Watch the big screen. The game starts soon.</p>
+        <div v-if="reactions.length" class="react">
+          <h2>Habang naghihintay <span class="muted">· while you wait</span></h2>
+          <p class="muted">Tap an emoji. It floats up on the big screen.</p>
+          <div class="pad">
+            <button v-for="e in reactions" :key="e" class="rx" :aria-label="`Send ${e} to the TV`" @click="send({ t: 'react', emoji: e })">{{ e }}</button>
+          </div>
+        </div>
         <button v-if="avatars.length" @click="choosing = !choosing" :aria-expanded="choosing">{{ choosing ? 'Close' : 'Change my picture' }}</button>
         <p v-if="choosing" class="muted">Tap the picture you want.</p>
         <div v-if="choosing" class="avs" role="listbox" aria-label="Pick your picture">
@@ -194,6 +202,10 @@ p { margin: 0; }
 .av2[aria-selected='true'] { outline: 4px solid var(--green); outline-offset: -4px; }
 .av2[aria-selected='true']::after { content: '✓'; position: absolute; right: 2px; bottom: 0; font-size: 16px; font-weight: 700; color: var(--green); }
 .mid { margin: 0 auto; }
+.react h2 { margin: 0; font-size: 22px; }
+.react .muted { font-size: 18px; }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.rx { font-size: 34px; min-height: 64px; padding: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .wait { gap: 4px; border: 4px solid var(--green); animation: rise 300ms ease-out both; }
 .wait strong { font-size: 26px; }
 @keyframes rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }

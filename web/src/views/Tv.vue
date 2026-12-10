@@ -15,7 +15,15 @@ import { GAMES, faceOf } from '../games'
 // Served by the Rust server at runtime, so bound as variables to keep Vite from resolving them.
 const WIFI_QR = '/api/qr/wifi.svg'
 const JOIN_QR = '/api/qr/join.svg'
-connect(() => ({ t: 'tv' }))
+// Emoji thrown by waiting players float up the lobby screen. Capped, and each one removes itself, so a long wait never piles up elements.
+const floaters = ref<{ id: number; emoji: string; name: string; x: number }[]>([])
+let fid = 0
+connect(() => ({ t: 'tv' }), (m) => {
+  if (m.t !== 'react' || typeof m.emoji !== 'string') return
+  const f = { id: fid++, emoji: m.emoji, name: String(m.name ?? ''), x: 6 + Math.random() * 88 }
+  floaters.value = [...floaters.value.slice(-29), f]
+  setTimeout(() => (floaters.value = floaters.value.filter((x) => x.id !== f.id)), 3200)
+})
 const info = ref({ ssid: '', pass: '', url: '' })
 // The server looks up its LAN IP on every request, so poll: if the laptop changes network the join address and QR follow without a restart.
 const loadInfo = () => fetch('/api/info').then((r) => r.json()).then((i) => (info.value = i)).catch(() => {})
@@ -56,6 +64,9 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
         <h2>2. Scan to play</h2>
         <img :src="`${JOIN_QR}?u=${encodeURIComponent(info.url)}`" alt="Game QR code" />
         <p>or open <b>{{ info.url }}</b></p>
+      </div>
+      <div class="floaters" aria-hidden="true">
+        <span v-for="f in floaters" :key="f.id" class="fl" :style="{ left: f.x + '%' }"><b>{{ f.emoji }}</b><small>{{ f.name }}</small></span>
       </div>
       <div class="players" aria-label="Players who joined">
         <span v-for="p in state?.players ?? []" :key="p.name" class="chip"><i aria-hidden="true">{{ p.emoji }}</i>{{ p.name }}</span>
@@ -189,4 +200,9 @@ figcaption { margin-top: 4px; }
 .chip i { font-style: normal; margin-right: 8px; }
 .reveal { display: grid; grid-template-columns: 1fr 1.2fr; gap: 48px; align-items: start; }
 .final { max-width: 1100px; margin: 0 auto; }
+.floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.fl { position: absolute; bottom: -20px; display: grid; justify-items: center; animation: floatup 3.2s ease-out forwards; }
+.fl b { font-size: 96px; line-height: 1; font-weight: 400; }
+.fl small { font-size: 26px; background: var(--bg-2); border-radius: 999px; padding: 2px 14px; }
+@keyframes floatup { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-95vh); opacity: 0; } }
 </style>

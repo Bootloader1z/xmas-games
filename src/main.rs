@@ -25,11 +25,14 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use tokio::sync::mpsc::{unbounded_channel, UnboundedSender};
+use tokio::sync::mpsc::{channel, unbounded_channel, UnboundedSender};
 
 #[derive(RustEmbed)]
 #[folder = "web/dist"]
 struct Assets;
+
+// Fastest honest client: Tap Race allows 20 taps a second, plus a keep-alive ping.
+const MAX_MSGS_PER_SEC: u32 = 60;
 
 struct App {
     cmd: UnboundedSender<Cmd>,
@@ -146,7 +149,7 @@ async fn security_headers(mut res: Response) -> Response {
 async fn socket(app: Arc<App>, ws: WebSocket, ip: std::net::IpAddr) {
     let conn = app.next_conn.fetch_add(1, Ordering::Relaxed);
     let (mut sink, mut stream) = ws.split();
-    let (tx, mut rx) = unbounded_channel::<String>();
+    let (tx, mut rx) = channel::<String>(room::OUTBOX);
     let _ = app.cmd.send(Cmd::Connect { conn, tx, ip });
     let mut writer = tokio::spawn(async move {
         while let Some(s) = rx.recv().await {
@@ -155,11 +158,19 @@ async fn socket(app: Arc<App>, ws: WebSocket, ip: std::net::IpAddr) {
             }
         }
     });
+    let mut window = (Instant::now(), 0u32);
     // Ends when the browser closes, or when the room drops our sender (too many bad PINs).
     loop {
         tokio::select! {
             m = stream.next() => match m {
                 Some(Ok(Message::Text(t))) => {
+                    if window.0.elapsed() >= Duration::from_secs(1) {
+                        window = (Instant::now(), 0);
+                    }
+                    window.1 += 1;
+                    if window.1 > MAX_MSGS_PER_SEC {
+                        break; // a script flooding the server, not a person tapping
+                    }
                     if let Ok(msg) = serde_json::from_str::<ClientMsg>(&t) {
                         let _ = app.cmd.send(Cmd::Msg { conn, msg });
                     }

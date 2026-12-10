@@ -1,5 +1,5 @@
 use serde::Deserialize;
-use tokio::sync::mpsc::UnboundedSender;
+use tokio::sync::mpsc::Sender;
 
 /// Messages a browser may send. Anything that fails to parse is dropped.
 #[derive(Deserialize, Debug)]
@@ -15,6 +15,8 @@ pub enum ClientMsg {
     Lang { lang: String },
     Shuffle { on: bool },
     Avatar { emoji: String },
+    /// Player, lobby only: an emoji that floats up the TV while everyone waits.
+    React { emoji: String },
     /// Host, lobby only: switch a game on or off for this session.
     Toggle { game: String },
     Next,
@@ -28,7 +30,7 @@ pub enum ClientMsg {
 }
 
 pub enum Cmd {
-    Connect { conn: u64, tx: UnboundedSender<String>, ip: std::net::IpAddr },
+    Connect { conn: u64, tx: Sender<String>, ip: std::net::IpAddr },
     Msg { conn: u64, msg: ClientMsg },
     Disconnect { conn: u64 },
 }

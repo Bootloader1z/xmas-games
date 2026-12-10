@@ -41,6 +41,8 @@ export const badPin = ref(false)
 export const locked = ref(false)
 /** Pictures a player can choose from. Sent once by the server in `joined`. */
 export const avatars = ref<string[]>([])
+/** Emoji a waiting player may throw onto the TV. Sent once by the server in `joined`. */
+export const reactions = ref<string[]>([])
 /** Event name from the server (XMAS_TITLE). The default shows until /api/info answers. */
 export const title = ref('Party Games')
 
