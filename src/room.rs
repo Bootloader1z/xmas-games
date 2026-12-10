@@ -347,6 +347,7 @@ impl Room {
         }
     }
 
+    #[cfg(test)]
     pub fn connect(&mut self, conn: u64, tx: UnboundedSender<String>) {
         self.connect_from(conn, tx, Ipv4Addr::LOCALHOST.into());
     }
