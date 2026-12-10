@@ -691,6 +691,13 @@ impl Room {
         self.game_idx = 0;
         // Players who left keep their slot for reconnects during a game; a new game frees them.
         self.players.retain(|_, p| p.conn.is_some());
+        // A socket that was replaced by a newer one for the same token still says Player(id). Without this, flush() and handle() index a removed player and panic the room task.
+        let players = &self.players;
+        for c in self.conns.values_mut() {
+            if matches!(c.role, Role::Player(id) if !players.contains_key(&id)) {
+                c.role = Role::Unknown;
+            }
+        }
         for p in self.players.values_mut() {
             p.score = 0;
             p.total_ms = 0;
@@ -941,6 +948,34 @@ mod tests {
         assert!(r.phase == Phase::Lobby);
         assert_eq!(r.players.len(), 1);
         assert_eq!(r.players.values().next().unwrap().score, 0);
+    }
+
+    /// A phone rejoins with its token while the old socket is still open (Wi-Fi drop, second tab), then the new
+    /// socket goes away and the host resets. The player is removed; the old socket must not be able to panic the room task.
+    #[test]
+    fn stale_socket_of_a_removed_player_cannot_panic_the_room() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 5);
+        let (a_tx, mut a_rx) = unbounded_channel();
+        r.connect(1, a_tx);
+        let (b_tx, _b_rx) = unbounded_channel();
+        r.connect(2, b_tx);
+        let (h_tx, _h_rx) = unbounded_channel();
+        r.connect(9, h_tx);
+        r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
+        r.handle(t0, 1, ClientMsg::Join { token: None });
+        let token = last(&mut a_rx)["token"].as_str().unwrap().to_string();
+        r.handle(t0, 2, ClientMsg::Join { token: Some(token) }); // takes the player over
+        r.disconnect(2);
+        r.handle(t0, 9, ClientMsg::Reset); // nobody is attached any more, so the player is removed
+        assert!(r.players.is_empty());
+        r.tick(t0); // would index the missing player
+        r.handle(t0, 1, ClientMsg::Rename { name: "ghost".into() });
+        r.handle(t0, 1, ClientMsg::Pick { choice: 0 });
+        r.handle(t0, 1, ClientMsg::Tap);
+        r.handle(t0, 1, ClientMsg::Avatar { emoji: "🎄".into() });
+        r.tick(t0);
+        assert!(r.players.is_empty());
     }
 
     #[test]
