@@ -169,7 +169,7 @@ async fn socket(app: Arc<App>, ws: WebSocket, ip: std::net::IpAddr) {
                     }
                     window.1 += 1;
                     if window.1 > MAX_MSGS_PER_SEC {
-                        break; // a script flooding the server, not a person tapping
+                        continue; // dropped, not disconnected: a kid mashing the button must keep their seat
                     }
                     if let Ok(msg) = serde_json::from_str::<ClientMsg>(&t) {
                         let _ = app.cmd.send(Cmd::Msg { conn, msg });
