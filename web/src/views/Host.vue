@@ -73,7 +73,7 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
             <button v-if="['pick', 'toss', 'reveal', 'between'].includes(state.phase)" :aria-pressed="state.paused" @click="send({ t: 'pause' })">{{ state.paused ? 'Resume' : 'Pause' }}</button>
             <button v-if="canSkip()" @click="send({ t: 'skip' })">Skip game</button>
             <button v-if="live" class="danger" @click="endGame">End game</button>
-            <button v-if="label()" @click="send({ t: 'next' })" :disabled="state.phase === 'lobby' && state.count === 0">{{ label() }}</button>
+            <button v-if="label()" class="primary" @click="send({ t: 'next' })" :disabled="state.phase === 'lobby' && state.count === 0">{{ label() }}</button>
           </section>
           <section v-if="state.phase === 'lobby'" class="card stack settings">
             <h2>Session settings</h2>
@@ -88,7 +88,7 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
               TV shows: {{ state.slide === 0 ? 'Wi-Fi QR' : 'Game QR' }}<span class="hint"> (tap to switch)</span>
             </button>
             <button @click="people?.showModal()" aria-haspopup="dialog">Players {{ state.roster?.length ?? 0 }}/{{ state.max }}<span class="hint"> (join code, remove)</span></button>
-            <button @click="reset">Reset game</button>
+            <button class="danger" @click="reset">Reset game</button>
           </section>
         </div>
         <div class="right">

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Row } from '../store'
+import ScoreNum from './ScoreNum.vue'
 defineProps<{ rows: Row[]; big?: boolean; start?: number }>()
 </script>
 
@@ -10,7 +11,7 @@ defineProps<{ rows: Row[]; big?: boolean; start?: number }>()
       <span class="av" aria-hidden="true">{{ r.emoji }}</span>
       <span class="nm">{{ r.name }}</span>
       <span v-if="r.gain" class="gain">+{{ r.gain }}</span>
-      <span class="sc">{{ r.score }}</span>
+      <span class="sc"><ScoreNum :value="r.score ?? 0" :from="(r.score ?? 0) - (r.gain ?? 0)" /></span>
     </li>
   </ol>
 </template>

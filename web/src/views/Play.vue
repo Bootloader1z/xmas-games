@@ -78,20 +78,20 @@ const kindSummary = computed(() => {
           <input id="nm" v-model="draft" type="text" maxlength="16" autocomplete="off" />
           <button type="submit">Save</button>
         </form>
-        <button v-if="!editing" @click="editing = true">Edit name</button>
+        <button v-if="!editing" class="ghost" @click="editing = true">Edit name</button>
       </section>
 
       <section v-if="state.phase === 'lobby'" class="card center stack">
         <h1>You're in!</h1>
         <p>Watch the big screen. The game starts soon.</p>
         <div v-if="reactions.length" class="react">
-          <h2>Habang naghihintay <span class="muted">· while you wait</span></h2>
-          <p class="muted">Tap an emoji. It floats up on the big screen.</p>
+          <h2>Habang naghihintay</h2>
+          <p class="muted">While you wait: tap an emoji. It floats up on the big screen.</p>
           <div class="pad">
             <button v-for="e in reactions" :key="e" class="rx" :aria-label="`Send ${e} to the TV`" @click="send({ t: 'react', emoji: e })">{{ e }}</button>
           </div>
         </div>
-        <button v-if="avatars.length" @click="choosing = !choosing" :aria-expanded="choosing">{{ choosing ? 'Close' : 'Change my picture' }}</button>
+        <button v-if="avatars.length" class="ghost" @click="choosing = !choosing" :aria-expanded="choosing">{{ choosing ? 'Close' : 'Change my picture' }}</button>
         <p v-if="choosing" class="muted">Tap the picture you want.</p>
         <div v-if="choosing" class="avs" role="listbox" aria-label="Pick your picture">
           <button v-for="e in avatars" :key="e" role="option" :aria-selected="e === state.you.emoji" class="av2" @click="choose(e)">{{ e }}</button>
@@ -169,6 +169,8 @@ p { margin: 0; }
 .me .av { font-size: 40px; }
 .who { display: grid; gap: 4px; min-width: 0; }
 .who strong { overflow: hidden; text-overflow: ellipsis; }
+.who .muted { font-size: 16px; white-space: nowrap; }
+.react + .ghost { margin-top: 12px; }
 .me form { grid-column: 2 / 4; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 /* Three options: one full-width tile each is easier to hit than three narrow columns. */
@@ -194,7 +196,7 @@ p { margin: 0; }
 .tapbtn b { font-size: 96px; line-height: 1; }
 .tapbtn span { text-wrap: balance; padding: 0 12px; }
 .fcm { justify-self: center; }
-.tapbtn.go { background: #2e9e5b; color: #fff; border-color: var(--ink); }
+.tapbtn.go { background: #1e7a4f; color: #fff; border-color: var(--ink); }
 .tapbtn.stop { background: #d1343f; color: #fff; border-color: var(--ink); }
 .tapbtn.isout { background: var(--card); color: var(--ink); border-color: #d1343f; }
 .avs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -205,7 +207,7 @@ p { margin: 0; }
 .mid { margin: 0 auto; }
 .react h2 { margin: 0; font-size: 22px; }
 .react .muted { font-size: 18px; }
-.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 12px; }
 .rx { font-size: 34px; min-height: 64px; padding: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .wait { gap: 4px; border: 4px solid var(--green); animation: rise 300ms ease-out both; }
 .wait strong { font-size: 26px; }

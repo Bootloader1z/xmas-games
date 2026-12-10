@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { state, title, connect } from '../store'
+import { state, title, connect, online } from '../store'
 import Timer from '../components/Timer.vue'
 import Draw from '../components/Draw.vue'
 import Opt from '../components/Opt.vue'
@@ -9,6 +9,7 @@ import Confetti from '../components/Confetti.vue'
 import FreezeClock from '../components/FreezeClock.vue'
 import Board from '../components/Board.vue'
 import Paused from '../components/Paused.vue'
+import Snow from '../components/Snow.vue'
 import Scripture from '../components/Scripture.vue'
 import { GAMES, faceOf } from '../games'
 
@@ -49,9 +50,11 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
 <template>
   <main class="tv">
     <Paused big />
+    <Snow v-if="!state || state.phase === 'lobby' || state.phase === 'final'" />
+    <div v-if="!online" class="offline" role="status">Reconnecting to the game…</div>
     <header>
       <h1>{{ title }}</h1>
-      <span v-if="state">{{ state.count }} / {{ state.max }} players</span>
+      <span v-if="state" class="count">{{ state.count }} / {{ state.max }} players</span>
     </header>
 
     <section v-if="!state || state.phase === 'lobby'" class="lobby">
@@ -68,8 +71,12 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
       <div class="floaters" aria-hidden="true">
         <span v-for="f in floaters" :key="f.id" class="fl" :style="{ left: f.x + '%' }"><b>{{ f.emoji }}</b><small>{{ f.name }}</small></span>
       </div>
-      <div class="players" aria-label="Players who joined">
-        <span v-for="p in state?.players ?? []" :key="p.name" class="chip"><i aria-hidden="true">{{ p.emoji }}</i>{{ p.name }}</span>
+      <div class="side">
+        <ol class="steps"><li :class="{ now: state?.slide !== 1 }">Join the Wi-Fi</li><li :class="{ now: state?.slide === 1 }">Scan the game code</li><li>Tap an emoji while you wait</li></ol>
+        <div class="players" aria-label="Players who joined">
+          <span v-for="p in (state?.players ?? []).slice(0, 18)" :key="p.name" class="chip"><i aria-hidden="true">{{ p.emoji }}</i>{{ p.name }}</span>
+          <span v-if="(state?.players?.length ?? 0) > 18" class="chip more">+{{ (state?.players?.length ?? 0) - 18 }} more</span>
+        </div>
       </div>
     </section>
 
@@ -82,7 +89,7 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
     </section>
 
     <section v-else-if="state.phase === 'pick'" class="center">
-      <h2>{{ g.quiz ? g.title + ' · ' : '' }}Game {{ state.game_no }} of {{ state.games }} · Round {{ state.round }} of {{ state.rounds }}</h2>
+      <h2 class="where"><span v-if="g.quiz" class="cat">{{ g.title }}</span><span class="gm">Game {{ state.game_no }} of {{ state.games }}</span><span class="rd">Round {{ state.round }} of {{ state.rounds }}</span></h2>
       <p class="q" :class="{ qq: g.quiz || g.kind }">{{ g.quiz ? state.question?.q : g.title }}</p>
       <div v-if="g.quiz" class="answers">
         <div v-for="(a, i) in state.question?.a ?? []" :key="i" class="ans"><b>{{ LETTERS[i] }}</b><span>{{ a }}</span></div>
@@ -107,7 +114,7 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
         <figure v-for="(o, i) in g.opts" :key="i"><Opt :game="g.id" :i="i" :size="g.opts.length === 3 ? 170 : 220" /><figcaption>{{ o }}</figcaption></figure>
       </div>
       <Timer v-if="g.kind !== 'freeze'" big />
-      <div class="meter" role="progressbar" aria-valuemin="0" :aria-valuemax="state.count" :aria-valuenow="state.picked">
+      <div class="meter" role="progressbar" aria-label="Players locked in" aria-valuemin="0" :aria-valuemax="state.count" :aria-valuenow="state.picked">
         <div class="fill" :style="{ width: (state.count ? (100 * (state.picked ?? 0)) / state.count : 0) + '%' }"></div>
       </div>
       <p class="locked"><b>{{ state.picked }}</b> of {{ state.count }} locked in</p>
@@ -149,7 +156,17 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
 </template>
 
 <style scoped>
-.tv { padding: 32px 48px 0; min-height: calc(100vh - 110px); }
+.tv { padding: var(--safe-y) var(--safe-x) 0; min-height: calc(100vh - 110px); }
+.offline { position: fixed; left: 50%; bottom: calc(var(--safe-y) + 60px); transform: translateX(-50%); z-index: 6; padding: 16px 40px; border-radius: 999px; background: var(--red); color: #fff; font-size: var(--fs-tv); font-weight: 700; box-shadow: var(--shadow-card); }
+.count { font-size: 36px; font-weight: 700; padding: 6px 28px; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); }
+.where { display: flex; gap: 20px; justify-content: center; align-items: baseline; flex-wrap: wrap; font-size: 40px; }
+.where .gm { font-size: 52px; color: var(--gold); }
+.where .cat, .where .rd { font-weight: 400; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; font-size: 40px; font-weight: 700; }
+.steps li:not(.now) { opacity: 0.7; }
+.steps li { counter-increment: s; display: flex; align-items: center; gap: 18px; }
+.steps li::before { content: counter(s); flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--gold); color: var(--ink); }
+.side { display: grid; gap: 36px; align-content: center; }
 header { display: flex; justify-content: space-between; align-items: baseline; font-size: 32px; }
 h1 { margin: 0; font-size: 56px; }
 h2 { font-size: 44px; margin: 8px 0; }
@@ -162,7 +179,7 @@ figure { margin: 0; width: 340px; font-size: 44px; font-weight: 700; }
 figcaption { margin-top: 4px; }
 .qq { font-size: 64px; line-height: 1.15; max-width: 1500px; margin: 0 auto 28px; text-wrap: balance; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; max-width: 1500px; margin: 0 auto 24px; }
-.ans { display: flex; align-items: center; gap: 20px; padding: 18px 28px; border-radius: 24px; background: var(--bg-2); border: 4px solid var(--gold); font-size: 44px; font-weight: 700; text-align: left; }
+.ans { display: flex; align-items: center; gap: 20px; padding: 20px 28px; border-radius: 24px; background: var(--bg-2); border: 4px solid var(--gold); font-size: 52px; font-weight: 700; text-align: left; }
 .ans b { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--gold); color: var(--ink); }
 .race { list-style: none; margin: 0 auto 12px; padding: 0; display: grid; gap: 8px; align-content: start; min-height: 370px; width: min(75vw, 1100px); font-size: 40px; font-weight: 700; }
 .race li { display: grid; grid-template-columns: 56px 72px 1fr auto; align-items: center; text-align: left; padding: 4px 28px; height: 66px; border-radius: 18px; background: var(--bg-2); border: 3px solid var(--gold); }
@@ -171,7 +188,7 @@ figcaption { margin-top: 4px; }
 .fz { margin: 16px 0 24px; }
 .lights { display: flex; gap: 56px; justify-content: center; align-items: center; margin: 0 0 16px; }
 .lamp { width: 250px; height: 250px; display: grid; place-items: center; align-content: center; color: #fff; border: 8px solid #fff9ec; transition: background 120ms; }
-.lamp.go { background: #2e9e5b; border-radius: 50%; }
+.lamp.go { background: #1e7a4f; border-radius: 50%; }
 .lamp.stop { background: #d1343f; border-radius: 28px; }
 .lamp svg { width: 110px; height: 110px; fill: #fff9ec; }
 .lamp b { font-size: 64px; line-height: 1; }
@@ -190,13 +207,15 @@ figcaption { margin-top: 4px; }
 .tally { display: flex; gap: 24px; justify-content: center; margin-top: 28px; font-size: 36px; }
 .tally span { padding: 8px 20px; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); }
 .tally .win { background: var(--gold); color: var(--ink); }
-.lobby { display: grid; gap: 24px; justify-items: center; margin-top: 8px; }
+.lobby { display: grid; grid-template-columns: auto 1fr; gap: 5vw; align-items: center; margin-top: 8px; }
 .qr { text-align: center; font-size: 44px; padding: 24px 40px; }
+.qr h2 { color: var(--ink); }
 .qr img { width: min(48vh, 640px); background: #fff; border-radius: 16px; }
 .qr h2 { margin: 0 0 12px; font-size: 52px; }
 .qr p { margin: 12px 0 0; }
-.players { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-height: 22vh; overflow: hidden; }
-.chip { background: var(--bg-2); border-radius: 999px; padding: 6px 18px; font-size: 28px; }
+.players { display: flex; flex-wrap: wrap; gap: 12px; max-height: 34vh; overflow: hidden; }
+.chip { background: var(--bg-2); border: 2px solid #3f8a76; border-radius: 999px; padding: 6px 20px; font-size: 34px; }
+.chip.more { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 700; }
 .chip i { font-style: normal; margin-right: 8px; }
 .reveal { display: grid; grid-template-columns: 1fr 1.2fr; gap: 48px; align-items: start; }
 .final { max-width: 1100px; margin: 0 auto; }

@@ -1,15 +1,26 @@
+/* Design tokens. Christmas theme: deep green, red, gold, snow. Contrast ratios (WCAG AA, measured): white on --bg 14.4, --ink on --gold 9.9, white on --red 6.6, white on --green 5.3. */
 :root {
   --bg: #0e2f27;
   --bg-2: #15473c;
   --card: #fff9ec;
+  --snow: #f4f8f6;
   --ink: #14231e;
   --ink-soft: #3f4f48;
   --red: #b3202a;
+  --red-deep: #6f121a;
   --blue: #1d4f91;
   --gold: #f6c343;
+  --gold-deep: #b98d1b;
   --green: #1e7a4f;
   --on-dark: #ffffff;
+  /* spacing and type scale: phone and host use the small steps, /tv uses the large ones */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 16px; --sp-4: 24px; --sp-5: 40px;
+  --fs-sm: 16px; --fs-body: 18px; --fs-lg: 24px; --fs-xl: 32px; --fs-tv: 44px; --fs-tv-xl: 64px;
   --radius: 20px;
+  --radius-sm: 14px;
+  --shadow-card: 0 10px 24px rgb(0 0 0 / 0.28);
+  --shadow-key: 0 4px 0 var(--gold-deep);
+  --safe-x: 6vw; --safe-y: 5vh; /* TV overscan: content stays inside 5% (6% at the sides, where the title and counter sit) */
   --tap: 56px;
   --toss: 3.2s; /* coin flight; must equal TOSS in src/room.rs */
 }
@@ -19,7 +30,7 @@ body {
   font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
   font-size: 18px;
   line-height: 1.5;
-  background: var(--bg);
+  background: radial-gradient(120% 90% at 50% 0%, #1b5a49 0%, var(--bg) 62%) fixed, var(--bg);
   color: var(--on-dark);
 }
 button, input { font: inherit; }
@@ -33,12 +44,16 @@ button {
   cursor: pointer;
   color: var(--ink);
   background: var(--gold);
+  box-shadow: var(--shadow-key);
   transition: transform 150ms ease, opacity 150ms ease;
 }
+/* One main action per screen: red, larger. Secondary actions that should not compete (edit name, change picture) are outlined. */
+button.primary { background: var(--red); color: #fff; font-size: var(--fs-lg); min-height: 64px; box-shadow: 0 4px 0 var(--red-deep); }
+button.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink-soft); box-shadow: none; min-height: 44px; }
 button:active { transform: scale(0.97); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 :focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
-.card { background: var(--card); color: var(--ink); border-radius: var(--radius); padding: 20px; }
+.card { background: var(--card); color: var(--ink); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-card); border-top: 6px solid var(--red); }
 .muted { color: #cfe3da; }
 .card .muted { color: var(--ink-soft); }
 .center { text-align: center; }
@@ -47,7 +62,7 @@ input[type='text'], input[type='tel'] {
   min-height: var(--tap);
   width: 100%;
   border-radius: 14px;
-  border: 3px solid #86a89a;
+  border: 3px solid #5f7f72; /* 4.4:1 on white, above the 3:1 non-text minimum */
   padding: 0 16px;
   background: #fff;
   color: var(--ink);
@@ -63,5 +78,5 @@ footer.credit { text-align: center; padding: 16px; font-size: 16px; color: #cfe3
   footer.credit { padding: 6px 16px; }
 }
 @media (min-width: 1400px) {
-  footer.credit { font-size: 26px; padding: 20px 16px 48px; color: #fff; }
+  footer.credit { font-size: 26px; padding: 20px 16px var(--safe-y); color: #fff; }
 }
