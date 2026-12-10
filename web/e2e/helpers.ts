@@ -56,8 +56,8 @@ export async function setup(host: Page, only: string, lang: 'en' | 'tl' = 'en') 
   if (!(await langBtn.textContent())!.includes(lang === 'en' ? 'English' : 'Tagalog')) await langBtn.click()
   // Game order lives on the server and survives Reset, so a test that switched it must not leak into the next one.
   const order = btn(host, /^Game order:/)
-  if (!(await order.textContent())!.includes('Shuffled')) await order.click()
-  await expect(order).toContainText('Shuffled')
+  for (let i = 0; i < 3 && !(await order.textContent())!.includes('+ wheel'); i++) { await order.click(); await host.waitForTimeout(150) } // Shuffled + wheel -> Fixed -> Shuffled -> back
+  await expect(order).toContainText('Shuffled + wheel')
   const slide = btn(host, /^TV shows:/) // also kept by the server across Reset
   if (!(await slide.textContent())!.includes('Wi-Fi QR')) await slide.click()
   await expect(slide).toContainText('Wi-Fi QR')

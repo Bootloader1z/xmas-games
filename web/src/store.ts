@@ -4,7 +4,7 @@ export interface Row { name: string; emoji: string; score?: number; gain?: numbe
 export interface You { name: string; emoji: string; score: number; rank: number; pick: number | null; gain: number; correct: boolean | null; tie: boolean; taps: number; ms: number | null; out: boolean }
 export interface State {
   t: 'state'
-  phase: 'lobby' | 'pick' | 'toss' | 'reveal' | 'between' | 'final'
+  phase: 'lobby' | 'spin' | 'pick' | 'toss' | 'reveal' | 'between' | 'final'
   round: number
   rounds: number
   game: string | null // in 'between' this is the upcoming game
@@ -23,6 +23,9 @@ export interface State {
   lang: 'en' | 'tl'
   paused: boolean
   shuffle: boolean
+  wheel_on: boolean
+  /** During `spin`: the games on the wheel (sorted, so the order they will be played in is not given away). `game` is where it lands. */
+  wheel?: string[]
   light: 'go' | 'stop' | null // Red Light Green Light
   out: number // players out in the current Red Light round
   target_ms: number | null // Countdown Freeze: when the hidden clock reaches zero

@@ -96,7 +96,7 @@ while (hostState?.phase !== 'final' && guard++ < 400) {
       console.log(`${key}: result=${hostState.result} tally=${hostState.tally} top=${top?.name}/${top?.score}`)
       seen.push(key)
     }
-  } else if (s?.phase === 'reveal' || s?.phase === 'between') {
+  } else if (s?.phase === 'reveal' || s?.phase === 'between' || s?.phase === 'spin') {
     await nextAndWait()
   } else await sleep(200)
 }

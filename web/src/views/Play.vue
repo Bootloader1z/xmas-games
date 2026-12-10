@@ -98,6 +98,12 @@ const kindSummary = computed(() => {
         </div>
       </section>
 
+      <section v-else-if="state.phase === 'spin'" class="card center stack" role="status">
+        <p class="muted">Game {{ state.game_no }} of {{ state.games }}</p>
+        <h1>🎡 Spinning the wheel…</h1>
+        <p>Watch the TV. It is picking the next game.</p>
+      </section>
+
       <section v-else-if="state.phase === 'between'" class="card center stack" role="status">
         <p class="muted">Game {{ state.game_no }} of {{ state.games }}</p>
         <h1>Next: {{ g.title }}</h1>

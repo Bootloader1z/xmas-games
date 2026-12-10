@@ -107,7 +107,7 @@ while (Date.now() < end) {
     else { await sleep(3500); await nextAndWait() }
     rounds++
   } else if (s?.phase === 'lobby') { send(host, { t: 'next' }); await sleep(600) }
-  else if (s?.phase === 'toss' || s?.phase === 'reveal' || s?.phase === 'between') await nextAndWait()
+  else if (s?.phase === 'toss' || s?.phase === 'reveal' || s?.phase === 'between' || s?.phase === 'spin') await nextAndWait()
   else await sleep(200)
 }
 clearInterval(sampler); clearInterval(churn)

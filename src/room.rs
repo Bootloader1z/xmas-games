@@ -26,6 +26,8 @@ const MIN_TAP_GAP: Duration = Duration::from_millis(50);
 const TOSS: Duration = Duration::from_millis(3200);
 const REVEAL: Duration = Duration::from_secs(6);
 const BETWEEN: Duration = Duration::from_secs(6);
+// Game wheel. Must match SPIN_MS in web/src/games.ts: the clients animate the wheel from the time left.
+const SPIN: Duration = Duration::from_millis(8000);
 const MAX_NAME: usize = 16;
 const MAX_PIN_FAILS: u8 = 5;
 // Counted per client address: a per-socket counter resets when the browser reconnects, and a room-wide one lets any guest lock the real host out.
@@ -259,6 +261,8 @@ enum Phase {
     /// Coin is in the air. Picks are locked and the coin is drawn, but nothing is scored yet.
     Toss { round: u8, until: Instant },
     Reveal { round: u8, until: Option<Instant> },
+    /// The game wheel is spinning. `game_idx` already points at the game it will land on; the server decided, the screens only animate.
+    Spin { until: Instant },
     /// Break before the next game. `game_idx` already points at the upcoming game.
     Between { until: Option<Instant> },
     Final,
@@ -313,6 +317,7 @@ pub struct Room {
     disabled: HashSet<Game>, // games the host switched off in the lobby
     lang: Lang,
     shuffle: bool,
+    wheel: bool, // spin the game wheel before each game (only with a shuffled order)
     schedule: Vec<u32>, // Red Light Green Light: ms after the round start at which the light flips, green first
     light_seen: bool,
     paused: Option<Instant>, // when the host paused; every deadline moves by the pause length on resume
@@ -342,6 +347,7 @@ impl Room {
             disabled: HashSet::new(),
             lang: Lang::En,
             shuffle: true,
+            wheel: true,
             schedule: Vec::new(),
             light_seen: true,
             paused: None,
@@ -411,7 +417,7 @@ impl Room {
             (Role::Host, ClientMsg::Pause) => {
                 if self.paused.is_some() {
                     self.resume(now);
-                } else if matches!(self.phase, Phase::Pick { .. } | Phase::Toss { .. } | Phase::Reveal { until: Some(_), .. } | Phase::Between { until: Some(_) }) {
+                } else if matches!(self.phase, Phase::Pick { .. } | Phase::Toss { .. } | Phase::Spin { .. } | Phase::Reveal { until: Some(_), .. } | Phase::Between { until: Some(_) }) {
                     self.paused = Some(now);
                 } else {
                     self.dirty = before;
@@ -493,6 +499,7 @@ impl Room {
                 self.lang = if lang == "tl" { Lang::Tl } else { Lang::En };
             }
             (Role::Host, ClientMsg::Shuffle { on }) if self.phase == Phase::Lobby => self.shuffle = on,
+            (Role::Host, ClientMsg::Wheel { on }) if self.phase == Phase::Lobby => self.wheel = on,
             (Role::Player(id), ClientMsg::Avatar { emoji }) => {
                 if let Some(e) = names::avatar(&emoji) {
                     self.players.get_mut(&id).unwrap().emoji = e;
@@ -590,6 +597,7 @@ impl Room {
         self.phase = match self.phase {
             Phase::Pick { round, started, ends } => Phase::Pick { round, started: started + d, ends: ends + d },
             Phase::Toss { round, until } => Phase::Toss { round, until: until + d },
+            Phase::Spin { until } => Phase::Spin { until: until + d },
             Phase::Reveal { round, until } => Phase::Reveal { round, until: until.map(|u| u + d) },
             Phase::Between { until } => Phase::Between { until: until.map(|u| u + d) },
             other => other,
@@ -622,8 +630,9 @@ impl Room {
                 }
                 self.playlist = list;
                 self.game_idx = 0;
-                self.phase = Phase::Between { until: self.auto.then_some(now + BETWEEN) };
+                self.open_game(now);
             }
+            Phase::Spin { .. } => self.phase = Phase::Between { until: self.auto.then_some(now + BETWEEN) },
             Phase::Pick { .. } => self.end_pick(now),
             Phase::Toss { .. } => self.settle(now),
             Phase::Reveal { round, .. } if round + 1 < ROUNDS => self.start_round(round + 1, now),
@@ -633,11 +642,21 @@ impl Room {
         }
     }
 
+    /// The next game is `playlist[game_idx]`. With the wheel on and at least two games still to choose from, the wheel spins first; otherwise it goes straight to the rules screen.
+    fn open_game(&mut self, now: Instant) {
+        let left = self.playlist.len() - self.game_idx;
+        self.phase = if self.wheel && self.shuffle && left >= 2 {
+            Phase::Spin { until: now + SPIN }
+        } else {
+            Phase::Between { until: self.auto.then_some(now + BETWEEN) }
+        };
+    }
+
     /// Ends the current game (finished or skipped): a break before the next one, or the final.
     fn next_game(&mut self, now: Instant) {
         if self.game_idx + 1 < self.playlist.len() {
             self.game_idx += 1;
-            self.phase = Phase::Between { until: self.auto.then_some(now + BETWEEN) };
+            self.open_game(now);
         } else {
             self.phase = Phase::Final;
         }
@@ -780,6 +799,10 @@ impl Room {
                     self.dirty = true;
                 }
             }
+            Phase::Spin { until } if now >= until => {
+                self.phase = Phase::Between { until: self.auto.then_some(now + BETWEEN) };
+                self.dirty = true;
+            }
             Phase::Toss { until, .. } if now >= until => {
                 self.settle(now);
                 self.dirty = true;
@@ -809,10 +832,11 @@ impl Room {
             Phase::Pick { round, ends, .. } => ("pick", round + 1, Some(ends.saturating_duration_since(now))),
             Phase::Toss { round, until } => ("toss", round + 1, Some(until.saturating_duration_since(now))),
             Phase::Reveal { round, until } => ("reveal", round + 1, until.map(|u| u.saturating_duration_since(now))),
+            Phase::Spin { until } => ("spin", 0, Some(until.saturating_duration_since(now))),
             Phase::Between { until } => ("between", 0, until.map(|u| u.saturating_duration_since(now))),
             Phase::Final => ("final", ROUNDS, None),
         };
-        json!({
+        let mut v = json!({
             "t": "state", "phase": phase, "round": round, "rounds": ROUNDS,
             // In Between this is the upcoming game. Null in the lobby, before the playlist exists.
             "game": self.playlist.get(self.game_idx).map(|g| g.id()),
@@ -821,7 +845,7 @@ impl Room {
             "limit_ms": self.game().pick_time().as_millis() as u64,
             "target_ms": if self.game() == Game::Freeze { json!(FREEZE_TARGET_MS) } else { Value::Null },
             "left_ms": left.map(|d| d.as_millis() as u64), "auto": self.auto, "slide": self.slide,
-            "lang": self.lang.id(), "shuffle": self.shuffle, "paused": self.paused.is_some(),
+            "lang": self.lang.id(), "shuffle": self.shuffle, "wheel_on": self.wheel, "paused": self.paused.is_some(),
             "light": match (self.game(), self.phase) {
                 (Game::Light, Phase::Pick { started, .. }) => json!(if self.light_green(now.saturating_duration_since(started).as_millis() as u32) { "go" } else { "stop" }),
                 _ => Value::Null,
@@ -838,7 +862,14 @@ impl Room {
                 (Some(q), Phase::Reveal { .. }) => json!({"q": q.q, "a": q.a, "r": q.r}),
                 _ => Value::Null,
             },
-        })
+        });
+        if matches!(self.phase, Phase::Spin { .. }) {
+            // The games the wheel shows, sorted so the order they will be played in is not given away. `game` is where it lands.
+            let mut ids: Vec<&str> = self.playlist[self.game_idx..].iter().map(|g| g.id()).collect();
+            ids.sort_unstable();
+            v["wheel"] = json!(ids);
+        }
+        v
     }
 
     fn flush(&mut self, now: Instant) {
@@ -1178,6 +1209,76 @@ mod tests {
         assert!(r.banned.is_empty());
     }
 
+    #[test]
+    fn the_wheel_spins_before_each_game_and_names_the_one_it_lands_on() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 9);
+        r.order_fn = || vec![Game::Rps, Game::Colors, Game::HeadTail];
+        let (htx, _h) = channel(4096);
+        r.connect(9, htx);
+        r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
+        r.handle(t0, 9, ClientMsg::Mode { auto: false });
+        let (tx, _rx) = channel(4096);
+        r.connect(1, tx);
+        r.handle(t0, 1, ClientMsg::Join { token: None });
+        r.handle(t0, 9, ClientMsg::Next);
+        assert!(matches!(r.phase, Phase::Spin { .. }), "the first game is picked by the wheel");
+        let v = r.common(t0);
+        assert_eq!(v["phase"], "spin");
+        assert_eq!(v["game"], "rps", "the server names the landing game");
+        let mut ids: Vec<String> = v["wheel"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+        assert_eq!(ids.len(), 3);
+        assert!(ids.contains(&"rps".to_string()));
+        let sorted = { let mut c = ids.clone(); c.sort(); c };
+        assert_eq!(ids, sorted, "sorted, so the wheel does not reveal the play order");
+        ids.clear();
+        // The wheel runs out on its own and hands over to the rules screen, even in manual mode (it is not a host decision).
+        r.tick(t0 + SPIN + Duration::from_millis(1));
+        assert!(matches!(r.phase, Phase::Between { until: None }));
+        assert_eq!(r.game(), Game::Rps);
+        // Skipping a wheel (host Next) goes to the same rules screen.
+        r.handle(t0, 9, ClientMsg::Next);
+        assert!(matches!(r.phase, Phase::Pick { .. }));
+        r.handle(t0, 9, ClientMsg::Skip); // next game: spins again with the two that are left
+        assert!(matches!(r.phase, Phase::Spin { .. }));
+        assert_eq!(r.common(t0)["wheel"].as_array().unwrap().len(), 2);
+        r.handle(t0, 9, ClientMsg::Next);
+        assert_eq!(r.game(), Game::Colors);
+        r.handle(t0, 9, ClientMsg::Next);
+        r.handle(t0, 9, ClientMsg::Skip); // the last game has nothing to choose from: no wheel
+        assert!(matches!(r.phase, Phase::Between { .. }), "one game left, so no wheel");
+        assert_eq!(r.game(), Game::HeadTail);
+    }
+
+    #[test]
+    fn no_wheel_when_it_is_off_or_the_order_is_fixed() {
+        for (wheel, shuffle) in [(false, true), (true, false)] {
+            let (mut r, t0) = started(|| vec![Game::Rps, Game::Colors], 1);
+            r.handle(t0, 9, ClientMsg::Reset);
+            r.handle(t0, 9, ClientMsg::Wheel { on: wheel });
+            r.handle(t0, 9, ClientMsg::Shuffle { on: shuffle });
+            r.handle(t0, 9, ClientMsg::Next);
+            assert!(matches!(r.phase, Phase::Between { .. }), "wheel={wheel} shuffle={shuffle}");
+        }
+    }
+
+    #[test]
+    fn the_wheel_pauses_with_the_game() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 9);
+        r.order_fn = || vec![Game::Rps, Game::Colors];
+        let (htx, _h) = channel(4096);
+        r.connect(9, htx);
+        r.handle(t0, 9, ClientMsg::Host { pin: "1".into() });
+        let (tx, _rx) = channel(4096);
+        r.connect(1, tx);
+        r.handle(t0, 1, ClientMsg::Join { token: None });
+        r.handle(t0, 9, ClientMsg::Next);
+        r.handle(t0, 9, ClientMsg::Pause);
+        r.tick(t0 + SPIN * 2);
+        assert!(matches!(r.phase, Phase::Spin { .. }), "paused: the wheel does not finish");
+    }
+
     /// Host commands that make no sense in the current phase must change nothing.
     #[test]
     fn out_of_order_host_commands_are_ignored() {
@@ -1226,6 +1327,7 @@ mod tests {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 5);
         r.order_fn = || vec![Game::Rps, Game::Colors];
+        r.wheel = false; // the wheel has its own tests
         r.draw_fn = |g| if g == Game::Rps { 1 } else { 2 }; // house plays paper, color 2 comes up
         let (tx, mut rx) = channel(4096);
         r.connect(1, tx);
@@ -1292,6 +1394,7 @@ mod tests {
         let t0 = Instant::now();
         let mut r = Room::new("1".into(), 9);
         r.order_fn = || vec![Game::Kids, Game::Majority];
+        r.wheel = false;
         let mut rx = Vec::new();
         for c in 1..=3u64 {
             let (tx, r_) = channel(4096);

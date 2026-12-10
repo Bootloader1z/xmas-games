@@ -14,6 +14,8 @@ pub enum ClientMsg {
     /// Host, lobby only.
     Lang { lang: String },
     Shuffle { on: bool },
+    /// Host, lobby only: spin a wheel before each game to pick it.
+    Wheel { on: bool },
     Avatar { emoji: String },
     /// Player, lobby only: an emoji that floats up the TV while everyone waits.
     React { emoji: String },

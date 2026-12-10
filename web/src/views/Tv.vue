@@ -11,6 +11,8 @@ import Board from '../components/Board.vue'
 import Paused from '../components/Paused.vue'
 import Snow from '../components/Snow.vue'
 import Scripture from '../components/Scripture.vue'
+import WheelSpin from '../components/WheelSpin.vue'
+import { soundOn, unlock } from '../sound'
 import { GAMES, faceOf } from '../games'
 
 // Served by the Rust server at runtime, so bound as variables to keep Vite from resolving them.
@@ -42,7 +44,10 @@ function fit() {
   for (let z = 1; document.documentElement.scrollHeight > innerHeight && z > 0.6; ) app.style.zoom = String((z -= 0.02))
 }
 // The QR image has no height until it loads, so fit again when any image finishes (load does not bubble: capture it).
-onMounted(() => { addEventListener('resize', fit); addEventListener('load', fit, true) })
+// Browsers keep a page silent until someone clicks or presses a key on it. One click on the TV page turns the wheel sound on for good.
+const armSound = () => unlock()
+onMounted(() => { addEventListener('resize', fit); addEventListener('load', fit, true); addEventListener('pointerdown', armSound); addEventListener('keydown', armSound) })
+onUnmounted(() => { removeEventListener('pointerdown', armSound); removeEventListener('keydown', armSound) })
 // A QR that swaps in on a slide change has no height yet (and no load event if cached), so fit once more shortly after.
 watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
 </script>
@@ -78,6 +83,12 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
           <span v-if="(state?.players?.length ?? 0) > 18" class="chip more">+{{ (state?.players?.length ?? 0) - 18 }} more</span>
         </div>
       </div>
+    </section>
+
+    <section v-else-if="state.phase === 'spin' && state.wheel" class="center">
+      <p class="muted">Game {{ state.game_no }} of {{ state.games }}</p>
+      <WheelSpin :key="state.game_no" :ids="state.wheel" :landing="state.game ?? ''" />
+      <p v-if="!soundOn" class="nosound" role="status">🔇 Click this screen once to turn the sound on.</p>
     </section>
 
     <section v-else-if="state.phase === 'between'" class="center between">
@@ -198,6 +209,7 @@ figcaption { margin-top: 4px; }
 .meter { width: min(60vw, 900px); height: 28px; margin: 16px auto 0; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); overflow: hidden; }
 .fill { height: 100%; background: var(--gold); border-radius: 999px; transition: width 400ms cubic-bezier(0.2, 0.7, 0.3, 1); }
 .toss { padding-top: 24px; }
+.nosound { margin: 0; font-size: 32px; color: #ffe9a8; }
 .between { padding-top: 8px; }
 .rulebig { font-size: 40px; max-width: 1300px; margin: 8px auto 0; text-wrap: balance; }
 .final h2 { margin-bottom: 16px; }

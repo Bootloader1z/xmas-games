@@ -27,12 +27,21 @@ function kick(id: number, name: string) {
 function endGame() {
   if (window.confirm('End the game now and show the winners?')) send({ t: 'end' })
 }
+// One button, three states: Shuffled + wheel (the default) -> Fixed -> Shuffled -> back. The wheel only runs on a shuffled order.
+const orderLabel = computed(() => (!state.value?.shuffle ? 'Fixed' : state.value.wheel_on ? 'Shuffled + wheel' : 'Shuffled'))
+function cycleOrder() {
+  const s = state.value
+  if (!s) return
+  if (s.shuffle && s.wheel_on) send({ t: 'shuffle', on: false })
+  else if (!s.shuffle) { send({ t: 'shuffle', on: true }); send({ t: 'wheel', on: false }) }
+  else send({ t: 'wheel', on: true })
+}
 const people = ref<HTMLDialogElement | null>(null)
-const live = computed(() => ['pick', 'toss', 'reveal', 'between'].includes(state.value?.phase ?? ''))
+const live = computed(() => ['spin', 'pick', 'toss', 'reveal', 'between'].includes(state.value?.phase ?? ''))
 function reset() {
   if (window.confirm('Reset all scores and go back to the lobby?')) send({ t: 'reset' })
 }
-const label = () => (state.value?.phase === 'lobby' ? 'Start game' : state.value?.phase === 'pick' ? 'End round now' : state.value?.phase === 'toss' ? 'Skip the animation' : state.value?.phase === 'reveal' ? 'Next' : state.value?.phase === 'between' ? 'Start this game' : '')
+const label = () => (state.value?.phase === 'lobby' ? 'Start game' : state.value?.phase === 'pick' ? 'End round now' : state.value?.phase === 'spin' ? 'Skip the wheel' : state.value?.phase === 'toss' ? 'Skip the animation' : state.value?.phase === 'reveal' ? 'Next' : state.value?.phase === 'between' ? 'Start this game' : '')
 // The catalog, grouped for the picker. Games the server has but CATEGORIES lacks land in "Other", so none can go missing.
 const groups = computed(() => {
   const cat = state.value?.catalog ?? []
@@ -69,8 +78,8 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
         <div class="left">
           <section class="card stack status">
             <h1>{{ state.count }} players · {{ state.phase }}</h1>
-            <p v-if="state.game && state.phase !== 'lobby' && state.phase !== 'final'">Game {{ state.game_no }} of {{ state.games }}: {{ GAMES[state.game]?.title ?? state.game }}<template v-if="state.phase !== 'between'"> · round {{ state.round }} of {{ state.rounds }}</template> <Timer /></p>
-            <button v-if="['pick', 'toss', 'reveal', 'between'].includes(state.phase)" :aria-pressed="state.paused" @click="send({ t: 'pause' })">{{ state.paused ? 'Resume' : 'Pause' }}</button>
+            <p v-if="state.game && state.phase !== 'lobby' && state.phase !== 'final'">Game {{ state.game_no }} of {{ state.games }}: {{ GAMES[state.game]?.title ?? state.game }}<template v-if="state.phase !== 'between' && state.phase !== 'spin'"> · round {{ state.round }} of {{ state.rounds }}</template> <Timer /></p>
+            <button v-if="['spin', 'pick', 'toss', 'reveal', 'between'].includes(state.phase)" :aria-pressed="state.paused" @click="send({ t: 'pause' })">{{ state.paused ? 'Resume' : 'Pause' }}</button>
             <button v-if="canSkip()" @click="send({ t: 'skip' })">Skip game</button>
             <button v-if="live" class="danger" @click="endGame">End game</button>
             <button v-if="label()" class="primary" @click="send({ t: 'next' })" :disabled="state.phase === 'lobby' && state.count === 0">{{ label() }}</button>
@@ -78,7 +87,7 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
           <section v-if="state.phase === 'lobby'" class="card stack settings">
             <h2>Session settings</h2>
             <button @click="send({ t: 'lang', lang: state.lang === 'en' ? 'tl' : 'en' })">Questions in: {{ state.lang === 'tl' ? 'Tagalog' : 'English' }}<span class="hint"> (tap to switch)</span></button>
-            <button :aria-pressed="state.shuffle" @click="send({ t: 'shuffle', on: !state.shuffle })">Game order: {{ state.shuffle ? 'Shuffled' : 'Fixed' }}<span class="hint"> {{ state.shuffle ? '' : '(list order)' }}</span></button>
+            <button :aria-pressed="state.shuffle" @click="cycleOrder">Game order: {{ orderLabel }}<span class="hint"> (tap to switch)</span></button>
           </section>
           <section class="card stack mode">
             <button @click="send({ t: 'mode', auto: !state.auto })" :aria-pressed="state.auto">

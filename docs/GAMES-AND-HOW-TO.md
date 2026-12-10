@@ -40,13 +40,13 @@ Three screens:
 
 Lobby only:
 - Questions in: English or Tagalog (tap to switch). Applies to every quiz and to Majority Rules.
-- Game order: Shuffled (default) or Fixed (the order of the list).
+- Game order: tap to cycle Shuffled + wheel (default), Fixed, Shuffled (no wheel). With the wheel on, a wheel spins on the TV for 8 seconds before each game that still has two or more games left to choose from. The server has already decided the result; the TV only animates it. Click the TV page once so the browser allows sound. The host can press "Skip the wheel".
 - Games in this session: all 17 games, each On or Off. The last game left on cannot be switched off.
 - TV shows: Wi-Fi QR or Game QR.
 
 Any time:
 - Start game (lobby): opens the first rules screen. Disabled with 0 players.
-- Main button changes with the phase: "Start this game" (rules screen), "End round now" (during the round), "Skip the animation" (during a draw), "Next" (after the reveal).
+- Main button changes with the phase: "Skip the wheel" (while it spins), "Start this game" (rules screen), "End round now" (during the round), "Skip the animation" (during a draw), "Next" (after the reveal).
 - Pause / Resume: freezes the clock for everyone. The TV and phones show "Paused. Back in a moment." Taps and picks are ignored while paused, and every deadline moves later by the time you were paused, so nobody loses time. Pressing Next, Skip or Reset also resumes.
 - Skip game: jumps to the next game's rules screen, or to the final after the last game.
 - Mode: AUTO rolls on its own (rules 6 s, reveal 6 s). MANUAL waits for you to press the button each time.

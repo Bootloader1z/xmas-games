@@ -34,6 +34,7 @@ First event: church year-end party. Reusable for New Year and other celebrations
 ## Flow
 Lobby (Wi-Fi QR, then join QR) -> playlist -> game (2 rounds) -> round scores -> next game -> final podium.
 - Auto mode: rolls through a shuffled playlist with a 5 second gap and a countdown.
+- Game wheel (phase `spin`, 8 s, `SPIN` in src/room.rs and `SPIN_MS` in web/src/wheel.ts must match): the server picks the next game, the snapshot carries the sorted wheel list and the landing game, and the TV animates and synthesizes the sound (web/src/sound.ts, no audio files). Ticks follow the same ease-out curve as the wheel; the last 1.6 s adds a riser, a heartbeat of clock ticks with thumps, a red vignette pulse, and a landing hit. `prefers-reduced-motion` shows the result without the spin or sound.
 - Manual mode: host presses Start and Next.
 - Playlist can be random, or ordered and filtered in Settings.
 
