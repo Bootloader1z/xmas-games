@@ -331,7 +331,7 @@ test.describe('host controls', () => {
   test('Fixed game order plays the games in list order, not shuffled', async ({ browser }) => {
     const host = await openHost(browser)
     await setup(host.page, 'Head or Tail?')
-    await hostBtn(host.page, /^(✓ On|✗ Off): Rock Paper Scissors$/).click()
+    await hostBtn(host.page, /^(✓ On|✗ Off) Rock Paper Scissors$/).click()
     await hostBtn(host.page, /^Game order:/).click()
     await expect(hostBtn(host.page, /^Game order: Fixed/)).toBeVisible()
     const phone = await newPhone(browser)

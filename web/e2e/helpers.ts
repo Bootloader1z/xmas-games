@@ -63,7 +63,7 @@ export async function setup(host: Page, only: string, lang: 'en' | 'tl' = 'en') 
   await expect(slide).toContainText('Wi-Fi QR')
   const mode = btn(host, /^Mode:/)
   if ((await mode.textContent())!.includes('AUTO')) await mode.click()
-  const toggle = (t: string) => btn(host, new RegExp(`^(✓ On|✗ Off): ${esc(t)}$`))
+  const toggle = (t: string) => btn(host, new RegExp(`^(✓ On|✗ Off) ${esc(t)}$`))
   const on = async (t: string) => (await toggle(t).getAttribute('aria-pressed')) === 'true'
   if (!(await on(only))) await toggle(only).click()
   for (const t of TITLES) if (t !== only && (await on(t))) await toggle(t).click()

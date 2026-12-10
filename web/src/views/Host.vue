@@ -108,9 +108,10 @@ const canSkip = () => ['pick', 'toss', 'reveal'].includes(state.value?.phase ?? 
               <div v-for="g in groups" :key="g.name" class="cat">
                 <h3>{{ g.name }} <span class="muted">{{ g.games.filter((c) => c.on).length }}/{{ g.games.length }}</span></h3>
                 <div class="grid">
-                  <button v-for="c in g.games" :key="c.id" class="tile" :aria-pressed="c.on" :aria-label="`${c.on ? '✓ On' : '✗ Off'}: ${GAMES[c.id]?.title ?? c.id}`" @click="send({ t: 'toggle', game: c.id })">
-                    <b class="st" aria-hidden="true"><span>{{ c.on ? '✓' : '✗' }}</span><span class="w">{{ ' ' + (c.on ? 'On' : 'Off') }}</span></b>
-                    <span class="nm" aria-hidden="true">{{ GAMES[c.id]?.title ?? c.id }}</span>
+                  <button v-for="c in g.games" :key="c.id" class="tile" :aria-pressed="c.on" @click="send({ t: 'toggle', game: c.id })">
+                    <!-- No aria-label: the name is the visible text (WCAG 2.5.3), and aria-pressed says on or off. -->
+                    <b class="st"><span>{{ c.on ? '✓' : '✗' }}</span><span class="w">{{ ' ' + (c.on ? 'On' : 'Off') }}</span></b>
+                    <span class="nm">{{ GAMES[c.id]?.title ?? c.id }}</span>
                   </button>
                 </div>
               </div>

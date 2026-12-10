@@ -104,12 +104,13 @@ test('a phone that reloads rejoins as the same player', async ({ browser }) => {
 test('the host list has all 17 games, and the last game left on cannot be switched off', async ({ browser }) => {
   const host = await openHost(browser)
   await setup(host.page, 'Bible Quiz')
-  const rows = host.page.locator('button.tile') // accessible name is "✓ On: Title"; the visible text is split over two lines
+  const rows = host.page.locator('button.tile') // accessible name is "✓ On Title"; the visible text is split over two lines
   await expect(rows).toHaveCount(17)
-  const names = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
-  expect([...names].sort()).toEqual(TITLES.map((t) => (t === 'Bible Quiz' ? '✓ On: ' : '✗ Off: ') + t).sort()) // every game once, grouped by category so the order differs from TITLES
-  await host.page.getByRole('button', { name: '✓ On: Bible Quiz' }).click()
-  await expect(host.page.getByRole('button', { name: '✓ On: Bible Quiz' })).toBeVisible() // still on
+  // The accessible name is the visible text (\"✓ On\" + title, or \"✓\" + title on small screens); aria-pressed carries the state.
+  const names = await rows.evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-pressed') === 'true' ? 'on' : 'off'}:${(e as HTMLElement).querySelector('.nm')!.textContent}`))
+  expect([...names].sort()).toEqual(TITLES.map((t) => (t === 'Bible Quiz' ? 'on:' : 'off:') + t).sort()) // every game once, grouped by category so the order differs from TITLES
+  await host.page.getByRole('button', { name: '✓ On Bible Quiz' }).click()
+  await expect(host.page.getByRole('button', { name: '✓ On Bible Quiz' })).toBeVisible() // still on
   await host.ctx.close()
 })
 

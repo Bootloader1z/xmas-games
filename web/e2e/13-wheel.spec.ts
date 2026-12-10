@@ -31,7 +31,7 @@ test('wheel timeline: the pointer ends on the chosen game for every size, and th
 test('a game starts with the wheel: TV spins and plays sound, phones wait, then the rules screen shows the game it landed on', async ({ browser }) => {
   const host = await openHost(browser)
   await setup(host.page, 'Head or Tail?')
-  for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off: ${t}$`) }).click()
+  for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off ${t}$`) }).click()
   await expect(host.page.locator('button.tile[aria-pressed="true"]')).toHaveCount(3)
   await expect(host.page.getByRole('button', { name: /^Game order: Shuffled \+ wheel/ })).toBeVisible()
   const tv = await openTv(browser)
@@ -64,7 +64,7 @@ test('a game starts with the wheel: TV spins and plays sound, phones wait, then 
 test('the wheel can be skipped, and a TV that refreshes mid-spin picks up the same wheel', async ({ browser }) => {
   const host = await openHost(browser)
   await setup(host.page, 'Head or Tail?')
-  for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off: ${t}$`) }).click()
+  for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off ${t}$`) }).click()
   const tv = await openTv(browser)
   const phone = await newPhone(browser)
   await host.page.getByRole('button', { name: 'Start game' }).click()
@@ -81,7 +81,7 @@ test('the wheel can be skipped, and a TV that refreshes mid-spin picks up the sa
 test('with the wheel off, a game goes straight to its rules screen', async ({ browser }) => {
   const host = await openHost(browser)
   await setup(host.page, 'Head or Tail?')
-  for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off: ${t}$`) }).click()
+  for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off ${t}$`) }).click()
   const order = host.page.getByRole('button', { name: /^Game order:/ })
   await order.click(); await expect(order).toContainText('Fixed')
   await order.click(); await expect(order).toHaveText(/Shuffled(?! \+)/) // shuffled, wheel off

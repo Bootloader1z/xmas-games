@@ -54,7 +54,7 @@ test('host game picker: the last game on cannot be switched off, and the counter
   const host = await openHost(browser)
   await setup(host.page, 'Bible Quiz')
   await expect(host.page.locator('.games h2 .muted')).toHaveText('1 of 17 on')
-  await host.page.getByRole('button', { name: '✓ On: Bible Quiz' }).click()
+  await host.page.getByRole('button', { name: '✓ On Bible Quiz' }).click()
   await expect(host.page.locator('.games h2 .muted')).toHaveText('1 of 17 on')
   await host.ctx.close()
 })

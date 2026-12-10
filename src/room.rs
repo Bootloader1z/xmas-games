@@ -1233,6 +1233,10 @@ mod tests {
         assert_eq!(ids, sorted, "sorted, so the wheel does not reveal the play order");
         ids.clear();
         // The wheel runs out on its own and hands over to the rules screen, even in manual mode (it is not a host decision).
+        for m in [ClientMsg::Pick { choice: 0 }, ClientMsg::Tap, ClientMsg::React { emoji: "🎉".into() }, ClientMsg::Kick { id: 1 }] {
+            r.handle(t0, 1, m); // a player cannot act during the spin (Kick is a host command)
+        }
+        assert!(matches!(r.phase, Phase::Spin { .. }) && r.players.len() == 1 && r.players.values().all(|p| p.pick.is_none() && p.taps == 0));
         r.tick(t0 + SPIN + Duration::from_millis(1));
         assert!(matches!(r.phase, Phase::Between { until: None }));
         assert_eq!(r.game(), Game::Rps);
