@@ -5,7 +5,7 @@ use crate::proto::ClientMsg;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -349,7 +349,7 @@ impl Room {
 
     #[cfg(test)]
     pub fn connect(&mut self, conn: u64, tx: UnboundedSender<String>) {
-        self.connect_from(conn, tx, Ipv4Addr::LOCALHOST.into());
+        self.connect_from(conn, tx, std::net::Ipv4Addr::LOCALHOST.into());
     }
 
     pub fn connect_from(&mut self, conn: u64, tx: UnboundedSender<String>, ip: IpAddr) {
