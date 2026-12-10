@@ -1,0 +1,10 @@
+[
+  {"q": "Alin ang kakaiba?", "a": ["🍎", "🍌", "🍇", "🚗"], "c": 3},
+  {"q": "Alin ang kakaiba?", "a": ["🐶", "🌳", "🐱", "🐰"], "c": 1},
+  {"q": "Alin ang kakaiba?", "a": ["🍕", "⚽", "🏀", "🎾"], "c": 0},
+  {"q": "Alin ang kakaiba?", "a": ["🎄", "⭐", "🍔", "🔔"], "c": 2},
+  {"q": "Alin ang kakaiba?", "a": ["🚗", "🚌", "✈️", "🍉"], "c": 3},
+  {"q": "Alin ang kakaiba?", "a": ["🥕", "🌞", "🌙", "⭐"], "c": 0},
+  {"q": "Alin ang kakaiba?", "a": ["🎅", "🦌", "🏀", "🎁"], "c": 2},
+  {"q": "Alin ang kakaiba?", "a": ["🍪", "🍰", "🔨", "🍩"], "c": 2}
+]

@@ -1,0 +1,67 @@
+:root {
+  --bg: #0e2f27;
+  --bg-2: #15473c;
+  --card: #fff9ec;
+  --ink: #14231e;
+  --ink-soft: #3f4f48;
+  --red: #b3202a;
+  --blue: #1d4f91;
+  --gold: #f6c343;
+  --green: #1e7a4f;
+  --on-dark: #ffffff;
+  --radius: 20px;
+  --tap: 56px;
+  --toss: 3.2s; /* coin flight; must equal TOSS in src/room.rs */
+}
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; min-height: 100%; }
+body {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--on-dark);
+}
+button, input { font: inherit; }
+button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  border: 0;
+  border-radius: var(--radius);
+  padding: 0 24px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--gold);
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.card { background: var(--card); color: var(--ink); border-radius: var(--radius); padding: 20px; }
+.muted { color: #cfe3da; }
+.card .muted { color: var(--ink-soft); }
+.center { text-align: center; }
+.stack { display: grid; gap: 16px; }
+input[type='text'], input[type='tel'] {
+  min-height: var(--tap);
+  width: 100%;
+  border-radius: 14px;
+  border: 3px solid #86a89a;
+  padding: 0 16px;
+  background: #fff;
+  color: var(--ink);
+}
+label { display: block; font-weight: 700; margin-bottom: 6px; }
+footer.credit { text-align: center; padding: 16px; font-size: 16px; color: #cfe3da; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+/* A phone held sideways has little height: a slimmer credit line leaves more for the controls. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --footer-h: 38px; } /* the page above it is sized to what is left */
+  footer.credit { padding: 6px 16px; }
+}
+@media (min-width: 1400px) {
+  footer.credit { font-size: 26px; padding: 20px 16px 48px; color: #fff; }
+}

@@ -1,0 +1,9 @@
+target/
+node_modules/
+web/dist/*
+!web/dist/.gitkeep
+.env
+promo/
+.DS_Store
+web/test-results/
+web/playwright-report/

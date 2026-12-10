@@ -1,0 +1,12 @@
+[
+  {"q": "Sino ang gumawa ng arka?", "a": ["Moises", "Noe", "Abraham", "David"], "c": 1, "r": "Genesis 6"},
+  {"q": "Sino ang tumalo kay Goliat?", "a": ["Saul", "Samson", "David", "Josue"], "c": 2, "r": "1 Samuel 17"},
+  {"q": "Ilang alagad ang pinili ni Jesus bilang mga apostol?", "a": ["7", "10", "12", "70"], "c": 2, "r": "Lucas 6"},
+  {"q": "Aling dagat ang hinati ng Diyos para kay Moises?", "a": ["Dagat na Pula", "Dagat na Patay", "Dagat ng Galilea", "Dagat na Itim"], "c": 0, "r": "Exodo 14"},
+  {"q": "Sino ang nilunok ng isang malaking isda?", "a": ["Elias", "Jonas", "Pedro", "Pablo"], "c": 1, "r": "Jonas 1"},
+  {"q": "Ano ang unang himala ni Jesus sa Ebanghelyo ni Juan?", "a": ["Pagpapagaling sa bulag", "Pagpapakain sa 5,000", "Ginawang alak ang tubig", "Paglakad sa tubig"], "c": 2, "r": "Juan 2"},
+  {"q": "Sino ang inihagis sa yungib ng mga leon?", "a": ["Isaias", "Jose", "Elias", "Daniel"], "c": 3, "r": "Daniel 6"},
+  {"q": "Aling alagad ang nagkanulo kay Jesus?", "a": ["Judas", "Tomas", "Pedro", "Juan"], "c": 0, "r": "Mateo 26"},
+  {"q": "Ano ang unang aklat ng Biblia?", "a": ["Exodo", "Genesis", "Awit", "Mateo"], "c": 1},
+  {"q": "Sino ang ina ni Jesus?", "a": ["Elisabet", "Marta", "Maria", "Ruth"], "c": 2, "r": "Lucas 1"}
+]

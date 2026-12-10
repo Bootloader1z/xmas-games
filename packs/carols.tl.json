@@ -1,0 +1,12 @@
+[
+  {"q": "Aling awit ang nagsisimula sa \"Silent night, holy night\"?", "a": ["Silent Night", "Joy to the World", "O Holy Night", "Away in a Manger"], "c": 0},
+  {"q": "Kumpletuhin: \"Joy to the world, the ___ is come\"", "a": ["Savior", "Lord", "King", "Christ"], "c": 1},
+  {"q": "Kumpletuhin: \"Jingle bells, jingle bells, jingle all the ___\"", "a": ["year", "day", "way", "night"], "c": 2},
+  {"q": "Aling awit ang may \"partridge in a pear tree\"?", "a": ["Deck the Halls", "Jingle Bells", "Silent Night", "The Twelve Days of Christmas"], "c": 3},
+  {"q": "Kumpletuhin: \"Hark! The herald angels ___\"", "a": ["sing", "call", "fly", "play"], "c": 0},
+  {"q": "Aling awit ang may \"I'm dreaming of a white Christmas\"?", "a": ["Frosty the Snowman", "White Christmas", "Let It Snow", "Silver Bells"], "c": 1},
+  {"q": "Kumpletuhin: \"O come, all ye ___\"", "a": ["children", "people", "faithful", "shepherds"], "c": 2},
+  {"q": "Para kanino tumutugtog ang \"Little Drummer Boy\"?", "a": ["Kay Santa Claus", "Sa mga pastol", "Sa mga Mago", "Sa bagong silang na Hari"], "c": 3},
+  {"q": "Anong sikat na awiting pamasko sa Pilipinas ang nagsisimula sa \"Ang Pasko ay sumapit\"?", "a": ["Ang Pasko ay Sumapit", "Pasko Na Naman", "Maligayang Pasko", "Noche Buena"], "c": 0},
+  {"q": "Kumpletuhin: \"Pasko na naman, o kay tulin ng ___\"", "a": ["buwan", "araw", "gabi", "oras"], "c": 1}
+]

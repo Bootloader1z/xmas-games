@@ -1,0 +1,10 @@
+[
+  {"q": "Which one is different?", "a": ["🍎", "🍌", "🍇", "🚗"], "c": 3},
+  {"q": "Which one is different?", "a": ["🐶", "🌳", "🐱", "🐰"], "c": 1},
+  {"q": "Which one is different?", "a": ["🍕", "⚽", "🏀", "🎾"], "c": 0},
+  {"q": "Which one is different?", "a": ["🎄", "⭐", "🍔", "🔔"], "c": 2},
+  {"q": "Which one is different?", "a": ["🚗", "🚌", "✈️", "🍉"], "c": 3},
+  {"q": "Which one is different?", "a": ["🥕", "🌞", "🌙", "⭐"], "c": 0},
+  {"q": "Which one is different?", "a": ["🎅", "🦌", "🏀", "🎁"], "c": 2},
+  {"q": "Which one is different?", "a": ["🍪", "🍰", "🔨", "🍩"], "c": 2}
+]

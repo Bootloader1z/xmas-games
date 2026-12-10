@@ -1,0 +1,12 @@
+[
+  {"q": "How many players from one team are on a basketball court?", "a": ["4", "5", "6", "7"], "c": 1},
+  {"q": "What does \"Salamat\" mean?", "a": ["Hello", "Please", "Goodbye", "Thank you"], "c": 3},
+  {"q": "Which planet is called the Red Planet?", "a": ["Mars", "Venus", "Jupiter", "Saturn"], "c": 0},
+  {"q": "How many colors are in a rainbow?", "a": ["5", "6", "7", "8"], "c": 2},
+  {"q": "What is the capital of the Philippines?", "a": ["Cebu", "Davao", "Manila", "Baguio"], "c": 2},
+  {"q": "Which is the largest ocean?", "a": ["Atlantic", "Indian", "Arctic", "Pacific"], "c": 3},
+  {"q": "How many sides does a hexagon have?", "a": ["5", "6", "7", "8"], "c": 1},
+  {"q": "Which instrument has black and white keys?", "a": ["Guitar", "Piano", "Drum", "Flute"], "c": 1},
+  {"q": "What is 7 x 8?", "a": ["54", "56", "58", "64"], "c": 1},
+  {"q": "What is the national animal of the Philippines?", "a": ["Pig", "Tamaraw", "Tarsier", "Carabao"], "c": 3}
+]

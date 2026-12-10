@@ -1,0 +1,10 @@
+[
+  {"q": "Noche Buena favorite?", "a": ["Hamon", "Queso de bola"]},
+  {"q": "Better Christmas drink?", "a": ["Hot chocolate", "Cold juice"]},
+  {"q": "Open gifts at midnight or in the morning?", "a": ["Midnight", "Morning"]},
+  {"q": "Better Christmas decoration?", "a": ["Parol", "Christmas tree"]},
+  {"q": "Pizza or burger?", "a": ["Pizza", "Burger"]},
+  {"q": "Holiday trip: beach or mountains?", "a": ["Beach", "Mountains"]},
+  {"q": "Weather forever: hot or cold?", "a": ["Hot", "Cold"]},
+  {"q": "Which feels better?", "a": ["Giving gifts", "Getting gifts"]}
+]

@@ -1,0 +1,12 @@
+[
+  {"q": "Who built the ark?", "a": ["Moses", "Noah", "Abraham", "David"], "c": 1, "r": "Genesis 6"},
+  {"q": "Who defeated Goliath?", "a": ["Saul", "Samson", "David", "Joshua"], "c": 2, "r": "1 Samuel 17"},
+  {"q": "How many disciples did Jesus choose to be apostles?", "a": ["7", "10", "12", "70"], "c": 2, "r": "Luke 6"},
+  {"q": "Which sea did God part for Moses?", "a": ["Red Sea", "Dead Sea", "Sea of Galilee", "Black Sea"], "c": 0, "r": "Exodus 14"},
+  {"q": "Who was swallowed by a great fish?", "a": ["Elijah", "Jonah", "Peter", "Paul"], "c": 1, "r": "Jonah 1"},
+  {"q": "What was Jesus' first sign in John's Gospel?", "a": ["Healing a blind man", "Feeding the 5,000", "Water into wine", "Walking on water"], "c": 2, "r": "John 2"},
+  {"q": "Who was thrown into the lions' den?", "a": ["Isaiah", "Joseph", "Elijah", "Daniel"], "c": 3, "r": "Daniel 6"},
+  {"q": "Which disciple betrayed Jesus?", "a": ["Judas", "Thomas", "Peter", "John"], "c": 0, "r": "Matthew 26"},
+  {"q": "What is the first book of the Bible?", "a": ["Exodus", "Genesis", "Psalms", "Matthew"], "c": 1},
+  {"q": "Who was the mother of Jesus?", "a": ["Elizabeth", "Martha", "Mary", "Ruth"], "c": 2, "r": "Luke 1"}
+]

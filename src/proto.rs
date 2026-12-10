@@ -1,0 +1,34 @@
+use serde::Deserialize;
+use tokio::sync::mpsc::UnboundedSender;
+
+/// Messages a browser may send. Anything that fails to parse is dropped.
+#[derive(Deserialize, Debug)]
+#[serde(tag = "t", rename_all = "lowercase")]
+pub enum ClientMsg {
+    Tv,
+    Host { pin: String },
+    Join { token: Option<String> },
+    Rename { name: String },
+    Pick { choice: u8 },
+    Tap,
+    /// Host, lobby only.
+    Lang { lang: String },
+    Shuffle { on: bool },
+    Avatar { emoji: String },
+    /// Host, lobby only: switch a game on or off for this session.
+    Toggle { game: String },
+    Next,
+    /// Host: freeze or resume the clock.
+    Pause,
+    Skip,
+    Slide { n: u8 },
+    Mode { auto: bool },
+    Reset,
+    Ping,
+}
+
+pub enum Cmd {
+    Connect { conn: u64, tx: UnboundedSender<String> },
+    Msg { conn: u64, msg: ClientMsg },
+    Disconnect { conn: u64 },
+}

@@ -1,0 +1,12 @@
+[
+  {"q": "Ilang manlalaro ng isang koponan ang nasa loob ng court sa basketbol?", "a": ["4", "5", "6", "7"], "c": 1},
+  {"q": "Ano ang \"Thank you\" sa Tagalog?", "a": ["Kumusta", "Pakiusap", "Paalam", "Salamat"], "c": 3},
+  {"q": "Aling planeta ang tinatawag na Red Planet?", "a": ["Mars", "Venus", "Jupiter", "Saturn"], "c": 0},
+  {"q": "Ilang kulay mayroon ang bahaghari?", "a": ["5", "6", "7", "8"], "c": 2},
+  {"q": "Ano ang kabisera ng Pilipinas?", "a": ["Cebu", "Davao", "Maynila", "Baguio"], "c": 2},
+  {"q": "Alin ang pinakamalaking karagatan?", "a": ["Atlantiko", "Indian", "Arktiko", "Pasipiko"], "c": 3},
+  {"q": "Ilang gilid mayroon ang hexagon?", "a": ["5", "6", "7", "8"], "c": 1},
+  {"q": "Anong instrumento ang may itim at puting mga key?", "a": ["Gitara", "Piano", "Tambol", "Plawta"], "c": 1},
+  {"q": "Ano ang 7 x 8?", "a": ["54", "56", "58", "64"], "c": 1},
+  {"q": "Ano ang pambansang hayop ng Pilipinas?", "a": ["Baboy", "Tamaraw", "Tarsier", "Kalabaw"], "c": 3}
+]

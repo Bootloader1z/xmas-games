@@ -1,0 +1,17 @@
+[
+  {"q": "Aling bansa ang nagsimula ng Christmas tree na kilala natin ngayon?", "a": ["Espanya", "Alemanya", "Brazil", "Japan"], "c": 1},
+  {"q": "Ilang araw ng Pasko ang nasa awit?", "a": ["7", "10", "12", "25"], "c": 2},
+  {"q": "Aling reindeer ang may pulang ilong?", "a": ["Dasher", "Blitzen", "Comet", "Rudolph"], "c": 3},
+  {"q": "Ano ang tawag sa hugis-bituing palamuting ilaw ng mga Pilipino?", "a": ["Parol", "Banig", "Salakot", "Bayong"], "c": 0},
+  {"q": "Ano ang tawag sa handaan pagkatapos ng hatinggabi sa bisperas ng Pasko?", "a": ["Merienda", "Noche Buena", "Almusal", "Tanghalian"], "c": 1},
+  {"q": "Ano ang tawag sa siyam na madaling-araw na misa bago mag-Pasko?", "a": ["Santacruzan", "Flores de Mayo", "Simbang Gabi", "Pabasa"], "c": 2},
+  {"q": "Aling regalo ang HINDI dinala ng mga Mago?", "a": ["Ginto", "Mira", "Kamanyang", "Pilak"], "c": 3, "r": "Mateo 2"},
+  {"q": "Saang bayan ipinanganak si Jesus?", "a": ["Betlehem", "Jerusalem", "Nazaret", "Capernaum"], "c": 0, "r": "Lucas 2"},
+  {"q": "Aling halamang may pulang dahon ang karaniwang palamuti sa Pasko?", "a": ["Sunflower", "Poinsettia", "Sampaguita", "Kaktus"], "c": 1},
+  {"q": "Ano ang hinahalikan ng mga tao sa ilalim nito tuwing Pasko?", "a": ["Ivy", "Holly", "Mistletoe", "Pino"], "c": 2},
+  {"q": "Anong petsa ang Araw ng Pasko?", "a": ["Disyembre 24", "Enero 1", "Disyembre 31", "Disyembre 25"], "c": 3},
+  {"q": "Aling awiting pamasko ang may linyang \"all is calm, all is bright\"?", "a": ["Silent Night", "Joy to the World", "Jingle Bells", "Away in a Manger"], "c": 0},
+  {"q": "Sino ang pinagsabihan ng mga anghel tungkol sa pagsilang ni Jesus sa bukid kinagabihan?", "a": ["Mga mangingisda", "Mga pastol", "Mga sundalo", "Mga hari"], "c": 1, "r": "Lucas 2"},
+  {"q": "Ilan ang reindeer na humihila sa sleigh ni Santa, hindi kasama si Rudolph?", "a": ["6", "8", "9", "12"], "c": 1},
+  {"q": "Anong buwan nagsisimula ang \"Ber months\" sa Pilipinas?", "a": ["Disyembre", "Oktubre", "Nobyembre", "Setyembre"], "c": 3}
+]

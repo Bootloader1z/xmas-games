@@ -1,0 +1,11 @@
+[
+  {"q": "Which is a traditional Filipino Christmas rice cake?", "a": ["Bibingka", "Turon", "Halo-halo", "Pandesal"], "c": 0},
+  {"q": "Which is a long white rice cake eaten after Simbang Gabi?", "a": ["Biko", "Puto bumbong", "Kutsinta", "Sapin-sapin"], "c": 1},
+  {"q": "What is the round red cheese on the Noche Buena table?", "a": ["Mozzarella", "Parmesan", "Queso de bola", "Cheddar"], "c": 2},
+  {"q": "Which sweet cured meat is a Noche Buena classic?", "a": ["Longganisa", "Tocino", "Tapa", "Hamon"], "c": 3},
+  {"q": "What is leche flan made from?", "a": ["Eggs and milk", "Rice and coconut", "Bananas and sugar", "Flour and butter"], "c": 0},
+  {"q": "What do you bake in the shape of a man at Christmas?", "a": ["Bagel", "Gingerbread", "Pizza", "Pandesal"], "c": 1},
+  {"q": "What fruit is in a traditional fruitcake?", "a": ["Fresh tomato", "Pickles", "Dried fruit", "Cabbage"], "c": 2},
+  {"q": "Which drink is hot, chocolatey and popular at Christmas?", "a": ["Iced tea", "Lemonade", "Soda", "Hot chocolate"], "c": 3},
+  {"q": "What do you hang on the tree and can eat?", "a": ["Candy canes", "Pinecones", "Bells", "Stars"], "c": 0}
+]

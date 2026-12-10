@@ -1,0 +1,192 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { state, title, connect } from '../store'
+import Timer from '../components/Timer.vue'
+import Draw from '../components/Draw.vue'
+import Opt from '../components/Opt.vue'
+import Podium from '../components/Podium.vue'
+import Confetti from '../components/Confetti.vue'
+import FreezeClock from '../components/FreezeClock.vue'
+import Board from '../components/Board.vue'
+import Paused from '../components/Paused.vue'
+import Scripture from '../components/Scripture.vue'
+import { GAMES, faceOf } from '../games'
+
+// Served by the Rust server at runtime, so bound as variables to keep Vite from resolving them.
+const WIFI_QR = '/api/qr/wifi.svg'
+const JOIN_QR = '/api/qr/join.svg'
+connect(() => ({ t: 'tv' }))
+const info = ref({ ssid: '', pass: '', url: '' })
+// The server looks up its LAN IP on every request, so poll: if the laptop changes network the join address and QR follow without a restart.
+const loadInfo = () => fetch('/api/info').then((r) => r.json()).then((i) => (info.value = i)).catch(() => {})
+let poll = 0
+onMounted(() => { loadInfo(); poll = window.setInterval(loadInfo, 5000) })
+onUnmounted(() => clearInterval(poll))
+const g = computed(() => GAMES[state.value?.game ?? 'headtail'])
+const LETTERS = 'ABCD'
+
+// The TV cannot scroll. Long questions would push the credit footer off the screen, so shrink the page just enough to fit.
+// shortcut: stops at 60% zoom, upgrade by shortening the text if a question needs more.
+function fit() {
+  const app = document.getElementById('app')!
+  app.style.zoom = '1'
+  for (let z = 1; document.documentElement.scrollHeight > innerHeight && z > 0.6; ) app.style.zoom = String((z -= 0.02))
+}
+// The QR image has no height until it loads, so fit again when any image finishes (load does not bubble: capture it).
+onMounted(() => { addEventListener('resize', fit); addEventListener('load', fit, true) })
+// A QR that swaps in on a slide change has no height yet (and no load event if cached), so fit once more shortly after.
+watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
+</script>
+
+<template>
+  <main class="tv">
+    <Paused big />
+    <header>
+      <h1>{{ title }}</h1>
+      <span v-if="state">{{ state.count }} / {{ state.max }} players</span>
+    </header>
+
+    <section v-if="!state || state.phase === 'lobby'" class="lobby">
+      <div class="card qr" v-if="!state || state.slide === 0">
+        <h2>1. Join the Wi-Fi</h2>
+        <img :src="WIFI_QR" alt="Wi-Fi QR code" />
+        <p><b>{{ info.ssid }}</b><span v-if="info.pass"> · password <b>{{ info.pass }}</b></span></p>
+      </div>
+      <div class="card qr" v-else>
+        <h2>2. Scan to play</h2>
+        <img :src="`${JOIN_QR}?u=${encodeURIComponent(info.url)}`" alt="Game QR code" />
+        <p>or open <b>{{ info.url }}</b></p>
+      </div>
+      <div class="players" aria-label="Players who joined">
+        <span v-for="p in state?.players ?? []" :key="p.name" class="chip"><i aria-hidden="true">{{ p.emoji }}</i>{{ p.name }}</span>
+      </div>
+    </section>
+
+    <section v-else-if="state.phase === 'between'" class="center between">
+      <p class="muted">Game {{ state.game_no }} of {{ state.games }}</p>
+      <p class="q pop">{{ g.title }}</p>
+      <p class="rulebig">{{ g.rule }}</p>
+      <div v-if="!g.quiz && !g.kind" class="coins"><figure v-for="(o, i) in g.opts" :key="i"><Opt :game="g.id" :i="i" :size="150" /><figcaption>{{ o }}</figcaption></figure></div>
+      <Timer v-if="state.left_ms !== null" big />
+    </section>
+
+    <section v-else-if="state.phase === 'pick'" class="center">
+      <h2>{{ g.quiz ? g.title + ' · ' : '' }}Game {{ state.game_no }} of {{ state.games }} · Round {{ state.round }} of {{ state.rounds }}</h2>
+      <p class="q" :class="{ qq: g.quiz || g.kind }">{{ g.quiz ? state.question?.q : g.title }}</p>
+      <div v-if="g.quiz" class="answers">
+        <div v-for="(a, i) in state.question?.a ?? []" :key="i" class="ans"><b>{{ LETTERS[i] }}</b><span>{{ a }}</span></div>
+      </div>
+      <ol v-else-if="g.kind === 'tap'" class="race" aria-label="Fastest tappers">
+        <li v-for="(r, i) in state.race ?? []" :key="r.name"><span>{{ i + 1 }}</span><i aria-hidden="true">{{ r.emoji }}</i><b>{{ r.name }}</b><em>{{ r.taps }}</em></li>
+      </ol>
+      <div v-else-if="g.kind === 'light'" class="lights">
+        <div class="lamp" :class="state.light ?? 'go'" role="img" :aria-label="state.light === 'stop' ? 'Red light: stop' : 'Green light: go'">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><polygon v-if="state.light !== 'stop'" points="30,20 80,50 30,80" /><rect v-else x="26" y="26" width="48" height="48" rx="6" /></svg>
+          <b>{{ state.light === 'stop' ? 'STOP' : 'GO' }}</b>
+        </div>
+        <div>
+          <p class="outs"><b>{{ state.out }}</b> out</p>
+          <ol class="race small" aria-label="Fastest tappers">
+            <li v-for="(r, i) in (state.race ?? []).slice(0, 3)" :key="r.name"><span>{{ i + 1 }}</span><i aria-hidden="true">{{ r.emoji }}</i><b>{{ r.name }}</b><em>{{ r.taps }}</em></li>
+          </ol>
+        </div>
+      </div>
+      <FreezeClock v-else-if="g.kind === 'freeze'" big class="fz" />
+      <div v-else class="coins">
+        <figure v-for="(o, i) in g.opts" :key="i"><Opt :game="g.id" :i="i" :size="g.opts.length === 3 ? 170 : 220" /><figcaption>{{ o }}</figcaption></figure>
+      </div>
+      <Timer v-if="g.kind !== 'freeze'" big />
+      <div class="meter" role="progressbar" aria-valuemin="0" :aria-valuemax="state.count" :aria-valuenow="state.picked">
+        <div class="fill" :style="{ width: (state.count ? (100 * (state.picked ?? 0)) / state.count : 0) + '%' }"></div>
+      </div>
+      <p class="locked"><b>{{ state.picked }}</b> of {{ state.count }} locked in</p>
+      <p v-if="state.count > 0 && state.picked === state.count" class="muted">Everyone is in. {{ g.hint }} when the clock hits zero.</p>
+    </section>
+
+    <section v-else-if="state.phase === 'toss' && state.result !== null" class="center toss">
+      <p class="q">{{ g.tvDraw }}</p>
+      <Draw :game="g.id" :result="state.result" :size="240" spin />
+      <p class="muted">Round {{ state.round }} of {{ state.rounds }}</p>
+    </section>
+
+    <section v-else-if="state.phase === 'reveal'" class="reveal">
+      <Confetti />
+      <div class="center">
+        <template v-if="g.quiz">
+          <p class="muted">{{ state.question?.q }}</p>
+          <p class="q pop qq">{{ g.reveal('') }} {{ state.result === null ? '' : LETTERS[state.result] + '. ' + state.question?.a[state.result] }}</p>
+          <p v-if="state.question?.r" class="muted">{{ state.question.r }}</p>
+        </template>
+        <p v-else class="q pop">{{ state.result === null ? '' : g.kind ? g.reveal('') : g.reveal(g.opts[faceOf(g.id, state.result)]) }}</p>
+        <p v-if="g.kind === 'freeze'" class="muted">The clock hit zero at {{ ((state.target_ms ?? 0) / 1000).toFixed(1) }} seconds.</p>
+        <Draw v-if="state.result !== null && !g.quiz && !g.kind" :game="g.id" :result="state.result" :size="220" />
+        <div class="tally">
+          <span v-for="(o, i) in g.opts" :key="i" :class="{ win: state.result !== null && g.winner(state.result) === i }"><b>{{ state.tally?.[i] }}</b> picked {{ o.charAt(0) + o.slice(1).toLowerCase() }}</span>
+        </div>
+      </div>
+      <Board :rows="state.top ?? []" big />
+    </section>
+
+    <section v-else class="final">
+      <Confetti />
+      <h2 class="center">And the winners are…</h2>
+      <Podium :rows="state.top ?? []" />
+      <Board v-if="(state.top?.length ?? 0) > 3" :rows="(state.top ?? []).slice(3, 7)" :start="4" big />
+    </section>
+    <Scripture />
+  </main>
+</template>
+
+<style scoped>
+.tv { padding: 32px 48px 0; min-height: calc(100vh - 110px); }
+header { display: flex; justify-content: space-between; align-items: baseline; font-size: 32px; }
+h1 { margin: 0; font-size: 56px; }
+h2 { font-size: 44px; margin: 8px 0; }
+.center { text-align: center; }
+.q { font-size: 96px; font-weight: 700; margin: 0; }
+.muted { font-size: 36px; }
+.coins { display: flex; gap: 48px; justify-content: center; margin: 8px 0 28px; }
+/* Equal columns, so a long label like SCISSORS does not push its neighbours off-center. */
+figure { margin: 0; width: 340px; font-size: 44px; font-weight: 700; }
+figcaption { margin-top: 4px; }
+.qq { font-size: 64px; line-height: 1.15; max-width: 1500px; margin: 0 auto 28px; text-wrap: balance; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; max-width: 1500px; margin: 0 auto 24px; }
+.ans { display: flex; align-items: center; gap: 20px; padding: 18px 28px; border-radius: 24px; background: var(--bg-2); border: 4px solid var(--gold); font-size: 44px; font-weight: 700; text-align: left; }
+.ans b { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--gold); color: var(--ink); }
+.race { list-style: none; margin: 0 auto 12px; padding: 0; display: grid; gap: 8px; align-content: start; min-height: 370px; width: min(75vw, 1100px); font-size: 40px; font-weight: 700; }
+.race li { display: grid; grid-template-columns: 56px 72px 1fr auto; align-items: center; text-align: left; padding: 4px 28px; height: 66px; border-radius: 18px; background: var(--bg-2); border: 3px solid var(--gold); }
+.race i { font-style: normal; }
+.race em { font-style: normal; color: var(--gold); }
+.fz { margin: 16px 0 24px; }
+.lights { display: flex; gap: 56px; justify-content: center; align-items: center; margin: 0 0 16px; }
+.lamp { width: 250px; height: 250px; display: grid; place-items: center; align-content: center; color: #fff; border: 8px solid #fff9ec; transition: background 120ms; }
+.lamp.go { background: #2e9e5b; border-radius: 50%; }
+.lamp.stop { background: #d1343f; border-radius: 28px; }
+.lamp svg { width: 110px; height: 110px; fill: #fff9ec; }
+.lamp b { font-size: 64px; line-height: 1; }
+.outs { margin: 0 0 8px; font-size: 44px; text-align: left; }
+.race.small { min-height: 0; width: 760px; }
+.locked { font-size: 52px; margin: 12px 0 0; }
+.meter { width: min(60vw, 900px); height: 28px; margin: 16px auto 0; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); overflow: hidden; }
+.fill { height: 100%; background: var(--gold); border-radius: 999px; transition: width 400ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+.toss { padding-top: 24px; }
+.between { padding-top: 8px; }
+.rulebig { font-size: 40px; max-width: 1300px; margin: 8px auto 0; text-wrap: balance; }
+.final h2 { margin-bottom: 16px; }
+.final > :deep(ol.board) { margin-top: 24px; }
+.pop { animation: pop 500ms cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.tally { display: flex; gap: 24px; justify-content: center; margin-top: 28px; font-size: 36px; }
+.tally span { padding: 8px 20px; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); }
+.tally .win { background: var(--gold); color: var(--ink); }
+.lobby { display: grid; gap: 24px; justify-items: center; margin-top: 8px; }
+.qr { text-align: center; font-size: 44px; padding: 24px 40px; }
+.qr img { width: min(48vh, 640px); background: #fff; border-radius: 16px; }
+.qr h2 { margin: 0 0 12px; font-size: 52px; }
+.qr p { margin: 12px 0 0; }
+.players { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-height: 22vh; overflow: hidden; }
+.chip { background: var(--bg-2); border-radius: 999px; padding: 6px 18px; font-size: 28px; }
+.chip i { font-style: normal; margin-right: 8px; }
+.reveal { display: grid; grid-template-columns: 1fr 1.2fr; gap: 48px; align-items: start; }
+.final { max-width: 1100px; margin: 0 auto; }
+</style>

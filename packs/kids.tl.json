@@ -1,0 +1,12 @@
+[
+  {"q": "Anong kulay ang damit ni Santa?", "a": ["Pula", "Asul", "Berde", "Itim"], "c": 0},
+  {"q": "Ilang araw mayroon sa isang linggo?", "a": ["5", "6", "7", "8"], "c": 2},
+  {"q": "Aling hayop ang \"meow\" ang tunog?", "a": ["Aso", "Baka", "Pusa", "Pato"], "c": 2},
+  {"q": "Anong prutas ang dilaw at paborito ng mga unggoy?", "a": ["Mansanas", "Pakwan", "Ubas", "Saging"], "c": 3},
+  {"q": "Ano ang hinihipan natin sa birthday cake?", "a": ["Kandila", "Ilaw", "Kutsara", "Plato"], "c": 0},
+  {"q": "Ilang paa mayroon ang gagamba?", "a": ["4", "6", "8", "10"], "c": 2},
+  {"q": "Sa anong panahon bumabagsak ang niyebe?", "a": ["Tag-init", "Tagsibol", "Taglamig", "Taglagas"], "c": 2},
+  {"q": "Aling hayop ang pinakamalaki?", "a": ["Kuneho", "Pusa", "Aso", "Elepante"], "c": 3},
+  {"q": "Ano ang ginagawa ng mga bubuyog?", "a": ["Pulot", "Gatas", "Bigas", "Tinapay"], "c": 0},
+  {"q": "Anong kulay ang makukuha kapag pinaghalo ang asul at dilaw?", "a": ["Lila", "Berde", "Kahel", "Rosas"], "c": 1}
+]

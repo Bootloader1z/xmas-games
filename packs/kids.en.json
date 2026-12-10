@@ -1,0 +1,12 @@
+[
+  {"q": "What color is Santa's suit?", "a": ["Red", "Blue", "Green", "Black"], "c": 0},
+  {"q": "How many days are in a week?", "a": ["5", "6", "7", "8"], "c": 2},
+  {"q": "Which animal says \"meow\"?", "a": ["Dog", "Cow", "Cat", "Duck"], "c": 2},
+  {"q": "Which fruit is yellow and loved by monkeys?", "a": ["Apple", "Watermelon", "Grapes", "Banana"], "c": 3},
+  {"q": "What do we blow out on a birthday cake?", "a": ["Candles", "Lights", "Spoons", "Plates"], "c": 0},
+  {"q": "How many legs does a spider have?", "a": ["4", "6", "8", "10"], "c": 2},
+  {"q": "In which season does it snow?", "a": ["Summer", "Spring", "Winter", "Harvest"], "c": 2},
+  {"q": "Which animal is the biggest?", "a": ["Rabbit", "Cat", "Dog", "Elephant"], "c": 3},
+  {"q": "What do bees make?", "a": ["Honey", "Milk", "Rice", "Bread"], "c": 0},
+  {"q": "What color do you get by mixing blue and yellow?", "a": ["Purple", "Green", "Orange", "Pink"], "c": 1}
+]

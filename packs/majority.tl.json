@@ -1,0 +1,10 @@
+[
+  {"q": "Paboritong handa sa Noche Buena?", "a": ["Hamon", "Queso de bola"]},
+  {"q": "Mas masarap na inumin sa Pasko?", "a": ["Mainit na tsokolate", "Malamig na juice"]},
+  {"q": "Buksan ang regalo sa hatinggabi o sa umaga?", "a": ["Hatinggabi", "Umaga"]},
+  {"q": "Mas magandang palamuti sa Pasko?", "a": ["Parol", "Christmas tree"]},
+  {"q": "Pizza o burger?", "a": ["Pizza", "Burger"]},
+  {"q": "Bakasyon: dagat o bundok?", "a": ["Dagat", "Bundok"]},
+  {"q": "Panahon habambuhay: mainit o malamig?", "a": ["Mainit", "Malamig"]},
+  {"q": "Alin ang mas masarap sa pakiramdam?", "a": ["Magbigay ng regalo", "Makatanggap ng regalo"]}
+]

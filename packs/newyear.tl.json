@@ -1,0 +1,10 @@
+[
+  {"q": "Ano ang isinusuot ng maraming Pilipino para sa swerte sa Bagong Taon?", "a": ["Polka dots", "Guhit-guhit", "Itim lang", "Camouflage"], "c": 0},
+  {"q": "Ilang bilog na prutas ang inihahanda sa mesa tuwing Bagong Taon?", "a": ["7", "12", "10", "5"], "c": 1},
+  {"q": "Ano ang ginagawa ng mga tao sa hatinggabi ng Bagong Taon?", "a": ["Sopas", "Tinapay", "Ingay", "Kama"], "c": 2},
+  {"q": "Ano raw ang nagagawa ng pagtalon sa hatinggabi ng Bagong Taon?", "a": ["Bibilis ka", "Lalakas ka", "Tatahimik ka", "Tatangkad ka"], "c": 3},
+  {"q": "Ano ang unang buwan ng taon?", "a": ["Enero", "Marso", "Disyembre", "Pebrero"], "c": 0},
+  {"q": "Anong petsa ang Araw ng Bagong Taon?", "a": ["Enero 6", "Enero 1", "Disyembre 31", "Disyembre 25"], "c": 1},
+  {"q": "Ano ang binubuksan para pumasok ang swerte sa Bagong Taon?", "a": ["Aklat", "Payong", "Pinto at bintana", "Pitaka"], "c": 2},
+  {"q": "Ano ang \"New Year's resolution\"?", "a": ["Isang paputok", "Isang prutas", "Isang sayaw", "Pangakong magpabuti"], "c": 3}
+]

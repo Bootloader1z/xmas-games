@@ -1,0 +1,9 @@
+[
+  {"q": "Aling kakanin ang tradisyonal na pamasko sa Pilipinas, niluluto sa kaldero?", "a": ["Bibingka", "Turon", "Pandesal", "Halo-halo"], "c": 0},
+  {"q": "Aling lilang kakanin ang kinakain pagkatapos ng Simbang Gabi?", "a": ["Biko", "Puto bumbong", "Sapin-sapin", "Kutsinta"], "c": 1},
+  {"q": "Ano ang bilog na pulang keso sa mesa ng Noche Buena?", "a": ["Mozzarella", "Parmesan", "Queso de bola", "Cheddar"], "c": 2},
+  {"q": "Aling matamis na karne ang klasiko sa Noche Buena?", "a": ["Longganisa", "Tocino", "Tapa", "Hamon"], "c": 3},
+  {"q": "Ano ang pangunahing sangkap ng leche flan?", "a": ["Itlog at gatas", "Harina at mantikilya", "Saging at asukal", "Bigas at gata"], "c": 0},
+  {"q": "Ano ang hugis-taong tinapay na niluluto tuwing Pasko?", "a": ["Pizza", "Gingerbread", "Bagel", "Pandesal"], "c": 1},
+  {"q": "Ano ang inumin na mainit at tsokolate tuwing Pasko?", "a": ["Limonada", "Iced tea", "Mainit na tsokolate", "Soda"], "c": 2}
+]

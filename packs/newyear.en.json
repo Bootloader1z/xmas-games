@@ -1,0 +1,10 @@
+[
+  {"q": "What do many Filipinos wear for good luck on New Year's Eve?", "a": ["Polka dots", "Stripes", "Plain black", "Camouflage"], "c": 0},
+  {"q": "How many round fruits do Filipinos traditionally set on the table for New Year?", "a": ["7", "12", "5", "10"], "c": 1},
+  {"q": "What do people make at midnight on New Year's Eve?", "a": ["Soup", "Bread", "Noise", "Beds"], "c": 2},
+  {"q": "What is jumping at midnight on New Year's Eve said to do?", "a": ["Make you faster", "Make you quieter", "Make you stronger", "Make you taller"], "c": 3},
+  {"q": "What month does the year start?", "a": ["January", "December", "March", "February"], "c": 0},
+  {"q": "What is the date on New Year's Day?", "a": ["December 31", "January 1", "December 25", "January 6"], "c": 1},
+  {"q": "What do people open to let good luck in on New Year's Eve?", "a": ["Wallets", "Umbrellas", "Doors and windows", "Books"], "c": 2},
+  {"q": "What is a New Year's resolution?", "a": ["A fireworks show", "A kind of fruit", "A dance", "A promise to improve"], "c": 3}
+]

@@ -1,0 +1,11 @@
+[
+  {"q": "Which carol begins \"Silent night, holy night\"?", "a": ["Silent Night", "Away in a Manger", "Joy to the World", "O Holy Night"], "c": 0},
+  {"q": "Complete the line: \"Joy to the world, the ___ is come\"", "a": ["Savior", "Lord", "Christ", "King"], "c": 1},
+  {"q": "Complete the line: \"Jingle bells, jingle bells, jingle all the ___\"", "a": ["day", "night", "way", "year"], "c": 2},
+  {"q": "In \"The First Noel\", who looked up and saw a star?", "a": ["Angels", "Kings", "Soldiers", "Shepherds"], "c": 3},
+  {"q": "Which carol lists \"a partridge in a pear tree\"?", "a": ["The Twelve Days of Christmas", "Silent Night", "Deck the Halls", "Jingle Bells"], "c": 0},
+  {"q": "\"Hark! The herald angels ___\"", "a": ["fly", "sing", "play", "call"], "c": 1},
+  {"q": "Which song says \"I'm dreaming of a white Christmas\"?", "a": ["Frosty the Snowman", "Silver Bells", "White Christmas", "Let It Snow"], "c": 2},
+  {"q": "\"O come, all ye ___\"", "a": ["shepherds", "children", "people", "faithful"], "c": 3},
+  {"q": "Who is the \"little drummer boy\" playing for?", "a": ["The newborn King", "Santa Claus", "The shepherds", "The wise men"], "c": 0}
+]

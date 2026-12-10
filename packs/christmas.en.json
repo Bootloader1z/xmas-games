@@ -1,0 +1,17 @@
+[
+  {"q": "Which country started the Christmas tree tradition we know today?", "a": ["Spain", "Germany", "Brazil", "Japan"], "c": 1},
+  {"q": "How many days of Christmas are there in the song?", "a": ["7", "10", "12", "25"], "c": 2},
+  {"q": "Which reindeer has a red nose?", "a": ["Dasher", "Blitzen", "Comet", "Rudolph"], "c": 3},
+  {"q": "What is the Filipino star lantern called?", "a": ["Parol", "Banig", "Salakot", "Bayong"], "c": 0},
+  {"q": "The feast after midnight on Christmas Eve is called?", "a": ["Merienda", "Noche Buena", "Almusal", "Tanghalian"], "c": 1},
+  {"q": "What are the nine dawn Masses before Christmas called?", "a": ["Santacruzan", "Flores de Mayo", "Simbang Gabi", "Pabasa"], "c": 2},
+  {"q": "Which gift did the Magi NOT bring?", "a": ["Gold", "Myrrh", "Frankincense", "Silver"], "c": 3, "r": "Matthew 2"},
+  {"q": "In which town was Jesus born?", "a": ["Bethlehem", "Jerusalem", "Nazareth", "Capernaum"], "c": 0, "r": "Luke 2"},
+  {"q": "Which plant with red leaves is a Christmas decoration?", "a": ["Sunflower", "Poinsettia", "Sampaguita", "Cactus"], "c": 1},
+  {"q": "What do people kiss under at Christmas?", "a": ["Ivy", "Holly", "Mistletoe", "Pine"], "c": 2},
+  {"q": "Which date is Christmas Day?", "a": ["December 24", "January 1", "December 31", "December 25"], "c": 3},
+  {"q": "Which carol has the line \"all is calm, all is bright\"?", "a": ["Silent Night", "Joy to the World", "Jingle Bells", "Away in a Manger"], "c": 0},
+  {"q": "Who did the angels tell about Jesus' birth in the fields at night?", "a": ["Fishermen", "Shepherds", "Soldiers", "Kings"], "c": 1, "r": "Luke 2"},
+  {"q": "How many reindeer pull Santa's sleigh, not counting Rudolph?", "a": ["6", "8", "9", "12"], "c": 1},
+  {"q": "The \"Ber months\" in the Philippines start in which month?", "a": ["December", "October", "November", "September"], "c": 3}
+]
