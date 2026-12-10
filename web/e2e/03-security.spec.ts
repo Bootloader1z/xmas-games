@@ -12,7 +12,7 @@ function raw(baseURL: string) {
   return { ws, msgs, ready, send, last }
 }
 const HOST_ACTIONS = [
-  { t: 'next' }, { t: 'skip' }, { t: 'reset' }, { t: 'pause' }, { t: 'mode', auto: true }, { t: 'lang', lang: 'tl' }, { t: 'shuffle', on: false },
+  { t: 'next' }, { t: 'skip' }, { t: 'reset' }, { t: 'pause' }, { t: 'mode', auto: true }, { t: 'lang', lang: 'tl' }, { t: 'shuffle', on: false }, { t: 'wheel', on: false }, { t: 'end' },
   { t: 'slide', n: 1 }, ...['headtail', 'rps', 'colors', 'roulette', 'majority', 'taprace', 'light', 'freeze', 'odd', 'christmas', 'carols', 'newyear', 'food', 'family', 'kids', 'bible', 'verses'].map((g) => ({ t: 'toggle', game: g })),
 ]
 
@@ -27,7 +27,7 @@ test('a player (or a stranger) cannot run host actions, in the lobby or mid-roun
   await expect(host.page.locator('h1')).toContainText('· lobby') // `next` would have moved it on, `reset` would have kicked
   await expect(hostBtn(host.page, /^Mode: MANUAL/)).toBeVisible()
   await expect(hostBtn(host.page, /^Questions in: English/)).toBeVisible()
-  await expect(hostBtn(host.page, /^Game order: Shuffled/)).toBeVisible()
+  await expect(hostBtn(host.page, /^Game order: Shuffled \+ wheel/)).toBeVisible()
   await expect(hostBtn(host.page, /^TV shows: Wi-Fi QR/)).toBeVisible()
   await expect(host.page.locator('button.tile[aria-pressed="true"]')).toHaveCount(1)
   await startGame(host.page)

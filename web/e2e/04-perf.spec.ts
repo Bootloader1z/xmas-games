@@ -5,6 +5,8 @@ import { endRound, newPhone, openHost, openTv, phase, setup, startGame } from '.
 // Thresholds come from the earlier baseline: max gap 67 ms at CPU x6 in headless Chromium, which has no GPU.
 // CPU is throttled to imitate a weak TV box, and headless Chromium has no GPU, so absolute numbers are pessimistic. Compare before/after only.
 const RATE = Number(process.env.XG_CPU ?? 6)
+// A/B on the commit before the wheel showed the same specs failing 1 to 3 times out of 4 on a shared laptop: the 50 ms median sits on the limit. Two retries keep a real regression red (it fails 3 times in a row) without flaking on load.
+test.describe.configure({ retries: 2 })
 
 for (const game of ['Head or Tail?', 'Rock Paper Scissors', 'Primary Colors', 'Color Roulette']) {
   test(`PERF ${game}: frame gaps on the TV during the spin (CPU x${RATE})`, async ({ browser }) => {
