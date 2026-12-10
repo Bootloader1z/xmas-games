@@ -1178,6 +1178,33 @@ mod tests {
         assert!(r.banned.is_empty());
     }
 
+    /// Host commands that make no sense in the current phase must change nothing.
+    #[test]
+    fn out_of_order_host_commands_are_ignored() {
+        let (mut r, t0) = started(|| vec![Game::HeadTail], 2);
+        assert!(matches!(r.phase, Phase::Pick { round: 0, .. }));
+        r.handle(t0, 9, ClientMsg::Lang { lang: "tl".into() }); // lobby only
+        r.handle(t0, 9, ClientMsg::Shuffle { on: false });
+        r.handle(t0, 9, ClientMsg::Toggle { game: "rps".into() });
+        assert!(r.lang == Lang::En && r.shuffle && r.disabled.is_empty());
+        r.handle(t0, 9, ClientMsg::Skip); // ends the game: final
+        assert!(r.phase == Phase::Final);
+        for m in [ClientMsg::Next, ClientMsg::Skip, ClientMsg::Pause, ClientMsg::End] {
+            r.handle(t0, 9, m);
+            assert!(r.phase == Phase::Final && r.paused.is_none());
+        }
+        r.handle(t0, 9, ClientMsg::Pick { choice: 0 }); // the host is not a player
+        r.handle(t0, 1, ClientMsg::Pick { choice: 0 }); // too late: the round is over
+        assert!(r.players.values().all(|p| p.pick.is_none() && p.score == 0)); // nothing was scored or recorded after the game ended
+        r.handle(t0, 9, ClientMsg::Reset);
+        r.handle(t0, 9, ClientMsg::Next); // both phones are still connected, so a new game starts
+        assert!(matches!(r.phase, Phase::Between { .. }));
+        r.handle(t0, 9, ClientMsg::Reset);
+        r.players.clear();
+        r.handle(t0, 9, ClientMsg::Next); // an empty room cannot start
+        assert!(r.phase == Phase::Lobby);
+    }
+
     #[test]
     fn rps_judging() {
         // 0 rock, 1 paper, 2 scissors
