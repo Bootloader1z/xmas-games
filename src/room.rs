@@ -379,11 +379,13 @@ impl Room {
 
     pub fn handle(&mut self, now: Instant, conn: u64, msg: ClientMsg) {
         let Some(role) = self.conns.get(&conn).map(|c| c.role) else { return };
+        // An ignored message must restore this, not clear it: an earlier message in the same tick may still be waiting to be sent.
+        let before = self.dirty;
         self.dirty = true;
         if self.paused.is_some() {
             match (&role, &msg) {
                 (Role::Player(_), ClientMsg::Pick { .. } | ClientMsg::Tap) => {
-                    self.dirty = false; // the clock is stopped, so a late tap must not count
+                    self.dirty = before; // the clock is stopped, so a late tap must not count
                     return;
                 }
                 (Role::Host, ClientMsg::Next | ClientMsg::Skip | ClientMsg::Reset) => self.resume(now),
@@ -391,14 +393,14 @@ impl Room {
             }
         }
         match (role, msg) {
-            (_, ClientMsg::Ping) => self.dirty = false,
+            (_, ClientMsg::Ping) => self.dirty = before,
             (Role::Host, ClientMsg::Pause) => {
                 if self.paused.is_some() {
                     self.resume(now);
                 } else if matches!(self.phase, Phase::Pick { .. } | Phase::Toss { .. } | Phase::Reveal { until: Some(_), .. } | Phase::Between { until: Some(_) }) {
                     self.paused = Some(now);
                 } else {
-                    self.dirty = false;
+                    self.dirty = before;
                 }
             }
             (Role::Unknown, ClientMsg::Tv) => self.set_role(conn, Role::Tv),
@@ -454,10 +456,10 @@ impl Room {
                             p.pick.get_or_insert((0, ms));
                         }
                         (Game::Freeze, _) if p.pick.is_none() => p.pick = Some((0, ms)),
-                        _ => self.dirty = false,
+                        _ => self.dirty = before,
                     }
                 } else {
-                    self.dirty = false;
+                    self.dirty = before;
                 }
             }
             (Role::Host, ClientMsg::Lang { lang }) if self.phase == Phase::Lobby => {
@@ -492,7 +494,7 @@ impl Room {
             }
             (Role::Host, ClientMsg::Slide { n }) => self.slide = n.min(1),
             (Role::Host, ClientMsg::Reset) => self.reset(),
-            _ => self.dirty = false,
+            _ => self.dirty = before,
         }
     }
 
@@ -982,6 +984,24 @@ mod tests {
         r.handle(t0, 1, ClientMsg::Avatar { emoji: "🎄".into() });
         r.tick(t0);
         assert!(r.players.is_empty());
+    }
+
+    /// A phone's keep-alive ping lands between a join and the next tick. It must not erase the join's pending update.
+    #[test]
+    fn a_ping_does_not_swallow_a_pending_update() {
+        let t0 = Instant::now();
+        let mut r = Room::new("1".into(), 5);
+        let (tx, mut rx) = unbounded_channel();
+        r.connect(1, tx);
+        let (tx2, _rx2) = unbounded_channel();
+        r.connect(2, tx2);
+        r.handle(t0, 1, ClientMsg::Tv);
+        r.tick(t0);
+        let _ = last(&mut rx);
+        r.handle(t0, 2, ClientMsg::Join { token: None }); // a player joins: the TV must hear about it
+        r.handle(t0, 2, ClientMsg::Ping); // a ping arrives before the 200 ms tick
+        r.tick(t0);
+        assert_eq!(last(&mut rx)["players"].as_array().map(|a| a.len()), Some(1));
     }
 
     #[test]
