@@ -79,11 +79,12 @@ test('player names are shown as text: HTML and script in a name never run', asyn
   const phone = await newPhone(browser)
   const evil = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>'
   for (const p of [tv.page, host.page, phone.page]) {
-    await p.evaluate(() => { (window as any).__xss = 0 })
-    // Canary: the same payload through innerHTML must trip the flag, or this test could never fail.
+    // The CSP blocks inline handlers, so the old flag can no longer trip. Count CSP violations as well: either one means injected script was attempted.
+    await p.evaluate(() => { (window as any).__xss = 0; (window as any).__csp = 0; addEventListener('securitypolicyviolation', () => (window as any).__csp++) })
+    // Canary: the same payload through innerHTML must trip a detector, or this test could never fail.
     await p.evaluate((h) => { const d = document.createElement('div'); d.id = 'canary'; document.body.append(d); d.innerHTML = h }, evil)
-    await expect.poll(() => p.evaluate(() => (window as any).__xss), { message: 'canary: the detector must see an injected onerror' }).toBe(1)
-    await p.evaluate(() => { (window as any).__xss = 0; document.getElementById('canary')!.remove() })
+    await expect.poll(() => p.evaluate(() => (window as any).__xss + (window as any).__csp), { message: 'canary: the detector must see an injected onerror or a CSP block' }).toBeGreaterThan(0)
+    await p.evaluate(() => { (window as any).__xss = 0; (window as any).__csp = 0; document.getElementById('canary')!.remove() })
   }
   await phone.page.getByRole('button', { name: 'Edit name' }).click()
   await phone.page.locator('#nm').fill(evil)
@@ -93,7 +94,7 @@ test('player names are shown as text: HTML and script in a name never run', asyn
   await expect(tv.page.locator('.chip', { hasText: '<img src=x' })).toBeVisible() // visible as literal text
   await tv.page.waitForTimeout(500)
   for (const p of [tv.page, host.page, phone.page]) {
-    expect(await p.evaluate(() => (window as any).__xss)).toBe(0)
+    expect(await p.evaluate(() => (window as any).__xss + (window as any).__csp)).toBe(0)
     expect(await p.locator('img[src="x"]').count()).toBe(0)
   }
   await Promise.all([tv.ctx.close(), phone.ctx.close(), host.ctx.close()])
