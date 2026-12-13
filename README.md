@@ -40,3 +40,7 @@ Copy `.env.example` to `.env` in the folder you start the server from. Real envi
 - Design: docs/DESIGN.md
 - Tests: `cargo test`, and `cd web && bunx playwright test` (visual snapshots are macOS only)
 - Load test: `bun tools/bots.ts 90 127.0.0.1:8080 <PIN>`
+
+## License
+
+MIT. See LICENSE.
