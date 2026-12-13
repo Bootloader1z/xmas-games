@@ -90,7 +90,7 @@ test('keyboard only: the host can reach every control with Tab, each shows a foc
   await Promise.all([host.ctx.close(), phone.ctx.close()])
 })
 
-test('reduced motion: no snow, the wheel shows the result at once, and no animation keeps running on the TV', async ({ browser }) => {
+test('reduced motion: no snow, the wheel still turns (it is the game), and no looping animation keeps running on the TV', async ({ browser }) => {
   const host = await openHost(browser)
   await setup(host.page, 'Head or Tail?')
   for (const t of ['Rock Paper Scissors', 'Primary Colors']) await host.page.getByRole('button', { name: new RegExp(`^✗ Off ${t}$`) }).click()
@@ -106,7 +106,7 @@ test('reduced motion: no snow, the wheel shows the result at once, and no animat
   const t = await tv.evaluate(() => (document.querySelector('svg.wheel g') as SVGGElement).getAttribute('transform'))
   await tv.waitForTimeout(600)
   const t2 = await tv.evaluate(() => (document.querySelector('svg.wheel g') as SVGGElement).getAttribute('transform'))
-  expect(t2, 'the wheel must not turn under reduced motion').toBe(t)
+  expect(t2, 'the wheel must still turn under reduced motion: picking the game is its job').not.toBe(t)
   const running = await tv.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !((a as CSSAnimation).animationName ?? '').includes('hit')).length)
   expect(running, 'looping animations still running under reduced motion').toBe(0)
   await Promise.all([host.ctx.close(), ctx.close(), phone.ctx.close()])

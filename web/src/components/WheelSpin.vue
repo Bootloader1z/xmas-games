@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { state } from '../store'
 import { GAMES } from '../games'
-import { ANIM_MS, CLOCK_FROM, SPIN_MS, angleAt, finalAngle } from '../wheel'
+import { ANIM_MS, CLOCK_FROM, SPIN_MS, angleAt } from '../wheel'
 import { soundOn, startSound } from '../sound'
 import Confetti from './Confetti.vue'
 
@@ -11,12 +11,11 @@ const props = defineProps<{ ids: string[]; landing: string }>()
 const n = computed(() => props.ids.length)
 const idx = computed(() => Math.max(0, props.ids.indexOf(props.landing)))
 const seg = computed(() => 360 / n.value)
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const elapsed = ref(Math.max(0, SPIN_MS - (state.value?.left_ms ?? SPIN_MS)))
-const angle = computed(() => (reduce ? finalAngle(n.value, idx.value) : angleAt(Math.min(elapsed.value, ANIM_MS), n.value, idx.value)))
+const angle = computed(() => angleAt(Math.min(elapsed.value, ANIM_MS), n.value, idx.value))
 const landed = computed(() => elapsed.value >= ANIM_MS)
-const tense = computed(() => !reduce && elapsed.value >= CLOCK_FROM && !landed.value)
+const tense = computed(() => elapsed.value >= CLOCK_FROM && !landed.value)
 // The segment under the pointer right now, shown large above the wheel so the names can be read from across the room.
 const under = computed(() => Math.floor((((360 - (angle.value % 360)) % 360) / seg.value) % n.value))
 const title = (id: string) => GAMES[id]?.title ?? id
@@ -46,7 +45,7 @@ function frame(t: number) {
 }
 let snd: ReturnType<typeof startSound> = null
 function sound() {
-  if (reduce || snd || landed.value) return
+  if (snd || landed.value) return
   snd = startSound(n.value, idx.value, elapsed.value)
 }
 watch(soundOn, sound)
