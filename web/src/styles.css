@@ -20,6 +20,7 @@
   --radius-sm: 14px;
   --shadow-card: 0 10px 24px rgb(0 0 0 / 0.28);
   --shadow-key: 0 4px 0 var(--gold-deep);
+  --vh: 1vh; --vw: 1vw; /* the TV page overrides these: it scales itself with CSS zoom, which scales vh/vw too */
   --safe-x: 6vw; --safe-y: 5vh; /* TV overscan: content stays inside 5% (6% at the sides, where the title and counter sit) */
   --tap: 56px;
   --toss: 3.2s; /* coin flight; must equal TOSS in src/room.rs */

@@ -36,12 +36,23 @@ onUnmounted(() => clearInterval(poll))
 const g = computed(() => GAMES[state.value?.game ?? 'headtail'])
 const LETTERS = 'ABCD'
 
-// The TV cannot scroll. Long questions would push the credit footer off the screen, so shrink the page just enough to fit.
-// shortcut: stops at 60% zoom, upgrade by shortening the text if a question needs more.
+// The TV cannot scroll. The page is laid out for 1920x1080, so a bigger viewport (4K, or a TV at 100% browser zoom) scales it up
+// to match, and long questions that would push the credit footer off the screen shrink it again just enough to fit.
+// shortcut: the base scale is clamped to 0.4..4 and the shrink-to-fit stops at 60% of it; upgrade by shortening the text if a question needs more.
 function fit() {
   const app = document.getElementById('app')!
-  app.style.zoom = '1'
-  for (let z = 1; document.documentElement.scrollHeight > innerHeight && z > 0.6; ) app.style.zoom = String((z -= 0.02))
+  // zoom scales vh/vw too, so --vh/--vw are 1% of the real viewport in the zoomed page's own pixels.
+  const set = (z: number) => {
+    app.style.zoom = String(z)
+    app.style.setProperty('--vh', `${innerHeight / 100 / z}px`)
+    app.style.setProperty('--vw', `${innerWidth / 100 / z}px`)
+    // :root resolved these with the unzoomed units, so they are set here again.
+    app.style.setProperty('--safe-x', `${(innerWidth * 0.06) / z}px`)
+    app.style.setProperty('--safe-y', `${(innerHeight * 0.05) / z}px`)
+  }
+  const base = Math.min(4, Math.max(0.4, Math.min(innerWidth / 1920, innerHeight / 1080)))
+  set(base)
+  for (let z = base; document.documentElement.scrollHeight > innerHeight && z > base * 0.6; ) set((z -= 0.02 * base))
 }
 // The QR image has no height until it loads, so fit again when any image finishes (load does not bubble: capture it).
 // Browsers keep a page silent until someone clicks or presses a key on it. One click on the TV page turns the wheel sound on for good.
@@ -167,7 +178,7 @@ watch(state, () => { fit(); setTimeout(fit, 250) }, { flush: 'post' })
 </template>
 
 <style scoped>
-.tv { padding: var(--safe-y) var(--safe-x) 0; min-height: calc(100vh - 110px); }
+.tv { padding: var(--safe-y) var(--safe-x) 0; min-height: calc(100 * var(--vh) - 60px - var(--safe-y)); /* the credit footer: its ~59px plus the bottom padding of --safe-y */ }
 .offline { position: fixed; left: 50%; bottom: calc(var(--safe-y) + 60px); transform: translateX(-50%); z-index: 6; padding: 16px 40px; border-radius: 999px; background: var(--red); color: #fff; font-size: var(--fs-tv); font-weight: 700; box-shadow: var(--shadow-card); }
 .count { font-size: 36px; font-weight: 700; padding: 6px 28px; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); }
 .where { display: flex; gap: 20px; justify-content: center; align-items: baseline; flex-wrap: wrap; font-size: 40px; }
@@ -192,7 +203,7 @@ figcaption { margin-top: 4px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; max-width: 1500px; margin: 0 auto 24px; }
 .ans { display: flex; align-items: center; gap: 20px; padding: 20px 28px; border-radius: 24px; background: var(--bg-2); border: 4px solid var(--gold); font-size: 52px; font-weight: 700; text-align: left; }
 .ans b { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--gold); color: var(--ink); }
-.race { list-style: none; margin: 0 auto 12px; padding: 0; display: grid; gap: 8px; align-content: start; min-height: 370px; width: min(75vw, 1100px); font-size: 40px; font-weight: 700; }
+.race { list-style: none; margin: 0 auto 12px; padding: 0; display: grid; gap: 8px; align-content: start; min-height: 370px; width: min(calc(75 * var(--vw)), 1100px); font-size: 40px; font-weight: 700; }
 .race li { display: grid; grid-template-columns: 56px 72px 1fr auto; align-items: center; text-align: left; padding: 4px 28px; height: 66px; border-radius: 18px; background: var(--bg-2); border: 3px solid var(--gold); }
 .race i { font-style: normal; }
 .race em { font-style: normal; color: var(--gold); }
@@ -206,7 +217,7 @@ figcaption { margin-top: 4px; }
 .outs { margin: 0 0 8px; font-size: 44px; text-align: left; }
 .race.small { min-height: 0; width: 760px; }
 .locked { font-size: 52px; margin: 12px 0 0; }
-.meter { width: min(60vw, 900px); height: 28px; margin: 16px auto 0; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); overflow: hidden; }
+.meter { width: min(calc(60 * var(--vw)), 900px); height: 28px; margin: 16px auto 0; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); overflow: hidden; }
 .fill { height: 100%; background: var(--gold); border-radius: 999px; transition: width 400ms cubic-bezier(0.2, 0.7, 0.3, 1); }
 .toss { padding-top: 24px; }
 .nosound { margin: 0; font-size: 32px; color: #ffe9a8; }
@@ -219,13 +230,13 @@ figcaption { margin-top: 4px; }
 .tally { display: flex; gap: 24px; justify-content: center; margin-top: 28px; font-size: 36px; }
 .tally span { padding: 8px 20px; border-radius: 999px; background: var(--bg-2); border: 3px solid var(--gold); }
 .tally .win { background: var(--gold); color: var(--ink); }
-.lobby { display: grid; grid-template-columns: auto 1fr; gap: 5vw; align-items: center; margin-top: 8px; }
+.lobby { display: grid; grid-template-columns: auto 1fr; gap: calc(5 * var(--vw)); align-items: center; margin-top: 8px; }
 .qr { text-align: center; font-size: 44px; padding: 24px 40px; }
 .qr h2 { color: var(--ink); }
-.qr img { width: min(48vh, 640px); background: #fff; border-radius: 16px; }
+.qr img { width: min(calc(48 * var(--vh)), 640px); background: #fff; border-radius: 16px; }
 .qr h2 { margin: 0 0 12px; font-size: 52px; }
 .qr p { margin: 12px 0 0; }
-.players { display: flex; flex-wrap: wrap; gap: 12px; max-height: 34vh; overflow: hidden; }
+.players { display: flex; flex-wrap: wrap; gap: 12px; max-height: calc(34 * var(--vh)); overflow: hidden; }
 .chip { background: var(--bg-2); border: 2px solid #3f8a76; border-radius: 999px; padding: 6px 20px; font-size: 34px; }
 .chip.more { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 700; }
 .chip i { font-style: normal; margin-right: 8px; }

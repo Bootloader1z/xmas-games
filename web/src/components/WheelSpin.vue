@@ -82,7 +82,7 @@ onUnmounted(() => { cancelAnimationFrame(raf); snd?.stop() })
 .now { margin: 0; font-size: 36px; display: grid; justify-items: center; align-content: center; gap: 2px; height: 120px; } /* fixed: the landing must not change the page height, the TV only re-fits on server messages */
 .now .cur { font-size: 56px; color: #fff; line-height: 1.1; }
 .now .win { font-size: 64px; line-height: 1.1; color: var(--gold); animation: hit 600ms cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-.wheel { width: min(56vh * 0.93, 700px); height: auto; aspect-ratio: 620 / 666; filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.45)); }
+.wheel { width: min(calc(56 * var(--vh) * 0.93), 700px); height: auto; aspect-ratio: 620 / 666; filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.45)); }
 .wheel text { font-weight: 700; }
 .landed .seg:not(.hit) { opacity: 0.4; transition: opacity 400ms; }
 .seg.hit path { stroke: #f6c343; stroke-width: 9; }
